@@ -19,7 +19,10 @@ Fase concluída: 0   Próxima: 2 (design)   Atualizado: 2026-12-07
 - domínio próprio por matriz (Caddy on-demand TLS), painel em domínio único
 - LGPD: matriz controladora, plataforma operadora, lead expira em 12 meses (validar com advogado)
 - catálogo FIPE no central; consulta por placa/chassi = fatia futura (SERPRO ou intermediário, via interface trocável)
-- escala: sem número do usuário → hipótese 50 matrizes / 150 veículos / 2k visitas/dia
+- escala: cenários 10/50/100 matrizes, 1–3 filiais → docs/SCALE.md (degrau 1, nada medido)
+- versões conferidas 2026-12-07: Laravel 13 + PHP 8.4, Angular 22, stancl/tenancy 3.10.1 (PermissionControlledMySQLDatabaseManager), Reverb, MySQL 8.4 LTS
+- LGPD: 12 meses confirmado pelo usuário
+- skill "4 agentes": descartada pelo usuário
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
@@ -33,5 +36,5 @@ Fase concluída: 0   Próxima: 2 (design)   Atualizado: 2026-12-07
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- Fase 2 (resto): análise de custo de testes + escalabilidade (escalabilidade-piramide + devops, só documento, sem código) → superpowers:writing-plans da fatia 1
+- superpowers:writing-plans da fatia 1 (spec aprovada + ADRs + SCALE.md) → depois Fase 3 (esqueleto) e Fase 4 (.claude/: CLAUDE.md, rules, skills, agents, hooks)
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

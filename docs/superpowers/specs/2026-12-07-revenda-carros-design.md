@@ -55,10 +55,17 @@ Multi-tenant: **descartado** banco único com `tenant_id` (decisão do usuário)
 - **Infra**: Docker Swarm em servidor próprio no Brasil, com IP fixo. Serviços: caddy, vitrine-ssr, painel (estático), api, worker de fila, reverb, mysql, redis.
 
 ## LGPD (decidido)
-A matriz é a **controladora** dos dados dos clientes dela, e a plataforma é **operadora**. Cada matriz tem sua política de privacidade, gerada a partir de um modelo nosso e versionada. Leads sem interação são apagados após 12 meses. *Prazo e papéis a validar com um advogado antes do lançamento.*
+A matriz é a **controladora** dos dados dos clientes dela, e a plataforma é **operadora**. Cada matriz tem sua política de privacidade, gerada a partir de um modelo nosso e versionada. Leads sem interação são apagados após **12 meses** (confirmado pelo usuário).
 
-## Escala (hipótese — o usuário não tem número; revisar com dado real)
-50 matrizes no 1º ano · 150 veículos por matriz · 2.000 visitas/dia na vitrine mais movimentada. Meta do k6 na vitrine: p95 < 500 ms a 50 req/s. Revisar quando houver 10 matrizes reais ou em 6 meses.
+## Escala
+Cenários definidos pelo usuário: 10, 50 e 100 matrizes, com 1 a 3 filiais cada, vários usuários e logins simultâneos. Detalhes, metas do k6 e estimativa de servidor em `docs/SCALE.md`.
+
+## Versões (conferidas em 2026-12-07)
+- **Laravel 13** (lançado em mar/2026; PHP 8.3–8.5 → usar **PHP 8.4**). O Laravel 14 é esperado no 1º tri/2027; a atualização entra como tarefa quando sair.
+- **Angular 22** (lançado em jun/2026, suporte ativo até jun/2027 e LTS até jun/2028).
+- **stancl/tenancy v3.10.1**: suporta Laravel 13 e tem o `PermissionControlledMySQLDatabaseManager` (cria um usuário MySQL por tenant, confirmado no código-fonte da branch 3.x). A v4 ainda não tem release estável e **não** será usada.
+- **Laravel Reverb**: suporta Laravel 10.47–13, com escala horizontal via Redis.
+- **MySQL 8.4 LTS**, **Redis 7**, **Node LTS** (a versão exata é conferida no scaffold, contra a exigida pelo Angular 22).
 
 ## Consulta por placa/chassi ligada à FIPE
 Fornecedor ainda não escolhido (o usuário vai validar o custo). Opções: SENATRAN via SERPRO (oficial, por faixa de volume, contrato com CNPJ) ou intermediários (consultadeplaca.net, Direct Data etc., com fonte e termos a conferir).
