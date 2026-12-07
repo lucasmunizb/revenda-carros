@@ -1,0 +1,37 @@
+# Estado do bootstrap
+Fase concluída: 0   Próxima: 2 (design)   Atualizado: 2026-12-07
+
+## Decisões tomadas (não reperguntar)
+- produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
+- multi-tenant: SIM. Descartado banco único com `tenant_id`. DECIDIDO: 1 container de banco, 1 banco/schema por tenant, com credencial própria por tenant (app compartilhado)
+- pagamento: via gateway; dado de cartão nunca passa pelo servidor (gateway a escolher)
+- infra: servidor próprio no Brasil, Docker Swarm, proxy interno que roteia por tenant
+- banco: MySQL
+- time: 2 pessoas (usuário + 1)
+- stack DECIDIDA (opção A): Laravel API + Reverb (WebSocket) + Angular (SSR na vitrine pública, SPA no painel/CRM); multi-tenant via stancl/tenancy (schema + usuário MySQL por tenant). Rejeitadas: Go+Angular (25 pts: infraestrutura feita à mão, NF-e fraca em Go), Livewire (37 pts, mas não atende o requisito de front rico/app mobile)
+- login da equipe/admin: sim
+- dados pessoais de clientes: sim (LGPD)
+- pagamento online: sim
+- NF-e: no futuro (fora da 1ª fatia)
+- CI: GitHub Actions (padrão)
+
+- domínio: tenant = matriz; filiais (showroom, estoque local) + garagem opcional da matriz; veículo tem 1 local; usuário pertence a 1 só matriz
+- domínio próprio por matriz (Caddy on-demand TLS), painel em domínio único
+- LGPD: matriz controladora, plataforma operadora, lead expira em 12 meses (validar com advogado)
+- catálogo FIPE no central; consulta por placa/chassi = fatia futura (SERPRO ou intermediário, via interface trocável)
+- escala: sem número do usuário → hipótese 50 matrizes / 150 veículos / 2k visitas/dia
+
+## Criado nesta fase
+- docs/BOOTSTRAP-STATE.md
+- docs/superpowers/specs/2026-12-07-revenda-carros-design.md (APROVADO 2026-12-07)
+- docs/adr/0001-multi-tenant-schema-por-matriz.md (Proposed)
+- docs/adr/0002-stack-laravel-reverb-angular.md (Proposed)
+- docs/adr/0003-monorepo.md (Proposed) — monorepo apps/api, apps/web, infra, docs; sem Nx
+
+## Pendências do usuário
+- skill dos "4 agentes" não está instalada — usuário vai informar o nome ou o plugin
+- API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
+
+## Próximo passo exato
+- Fase 2 (resto): análise de custo de testes + escalabilidade (escalabilidade-piramide + devops, só documento, sem código) → superpowers:writing-plans da fatia 1
+- Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
