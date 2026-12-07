@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 0   Próxima: 2 (design)   Atualizado: 2026-12-07
+Fase concluída: 2   Próxima: 3 (esqueleto)   Atualizado: 2026-12-07
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -31,10 +31,14 @@ Fase concluída: 0   Próxima: 2 (design)   Atualizado: 2026-12-07
 - docs/adr/0002-stack-laravel-reverb-angular.md (Proposed)
 - docs/adr/0003-monorepo.md (Proposed) — monorepo apps/api, apps/web, infra, docs; sem Nx
 
+- docs/superpowers/plans/2026-12-07-revenda-carros.md (aguardando revisão do usuário)
+
 ## Pendências do usuário
 - skill dos "4 agentes" não está instalada — usuário vai informar o nome ou o plugin
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- superpowers:writing-plans da fatia 1 (spec aprovada + ADRs + SCALE.md) → depois Fase 3 (esqueleto) e Fase 4 (.claude/: CLAUDE.md, rules, skills, agents, hooks)
+- Usuário revisa o plano (seção "Decisões deste plano": mesma origem em vez de api.*/ws.*, anti-bot sem captcha, fotos via Caddy) e escolhe execução
+- Fase 3 = Tarefas 1–3 do plano (Parte A). Carregar só frontend-ux (Tarefa 3) e escalabilidade-piramide (k6)
+- Tarefas 4–16 só depois das fases 4–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
