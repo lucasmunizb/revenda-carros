@@ -18,7 +18,7 @@ Fase concluída: 2   Próxima: 3 (esqueleto)   Atualizado: 2026-12-07
 - domínio: tenant = matriz; filiais (showroom, estoque local) + garagem opcional da matriz; veículo tem 1 local; usuário pertence a 1 só matriz
 - domínio próprio por matriz (Caddy on-demand TLS), painel em domínio único
 - LGPD: matriz controladora, plataforma operadora, lead expira em 12 meses (validar com advogado)
-- catálogo FIPE no central; consulta por placa/chassi = fatia futura (SERPRO ou intermediário, via interface trocável)
+- FIPE: UMA tabela `fipe` no central (carros, motos, caminhões, com preço da referência atual), atualizada por job mensal que varre a FIPE inteira; sem histórico; consulta por placa/chassi = fatia futura (SERPRO ou intermediário, via interface trocável)
 - escala: cenários 10/50/100 matrizes, 1–3 filiais → docs/SCALE.md (degrau 1, nada medido)
 - versões conferidas 2026-12-07: Laravel 13 + PHP 8.4, Angular 22, stancl/tenancy 3.10.1 (PermissionControlledMySQLDatabaseManager), Reverb, MySQL 8.4 LTS
 - LGPD: 12 meses confirmado pelo usuário

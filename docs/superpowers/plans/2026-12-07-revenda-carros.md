@@ -53,8 +53,8 @@ apps/api/
   app/Tenancy/InitializeTenancyByVitrineHost.php    # vitrine
   app/Console/Commands/TenantCreate.php
   app/Console/Commands/LeadsPurgeExpired.php
-  app/Console/Commands/FipeImport.php
-  app/Models/{Tenant,UserIndex,FipeBrand,FipeModel,FipeYear}.php            # central
+  app/Console/Commands/FipeSync.php
+  app/Models/{Tenant,UserIndex,Fipe}.php                                    # central
   app/Models/Tenant/{User,Location,Vehicle,VehiclePhoto,VehicleTransfer,Lead,PrivacyPolicy,VehicleLookupLog}.php
   app/Http/Controllers/Api/V1/{Auth,Location,Garage,Vehicle,VehiclePhoto,Lead,Fipe,VehicleLookup}Controller.php
   app/Http/Controllers/Api/V1/Vitrine/{Site,Vehicle,Lead,Privacy}Controller.php
@@ -62,7 +62,8 @@ apps/api/
   app/Http/Resources/...                                                     # saída sempre via Resource
   app/Events/{VehicleUpdated,LeadCreated}.php
   app/Media/PhotoProcessor.php
-  app/Fipe/{FipeSource,ParallelumFipeSource,FakeFipeSource}.php
+  app/Fipe/{FipeSource,FakeFipeSource,<Fornecedor>FipeSource}.php
+  app/Jobs/SyncFipeModel.php
   app/Lookup/{VehicleLookup,LookupResult,PlateOrVin,FakeVehicleLookup,FipeMatcher,FipeMatch}.php
   app/Exceptions/ProblemJson.php
   database/migrations/            # central
@@ -239,18 +240,36 @@ it('rejects duplicate slug and admin email already indexed', ...); // 2 casos, a
 - [ ] **Passo 3: front:** lista com estados loading/vazio/erro, form com validação; spec do 409 mostrando a mensagem. PASS.
 - [ ] **Passo 4:** commit `feat: filiais e garagem da matriz`.
 
-### Tarefa 8: Catálogo FIPE central + job mensal
+### Tarefa 8: Tabela FIPE no banco central, atualizada todo mês
+
+A FIPE fica numa **única tabela** do banco central, com o preço da tabela de referência mais recente. Uma vez por mês, um job varre a FIPE inteira (carros, motos e caminhões) e atualiza a tabela.
 
 **Arquivos:**
-- Criar: migrations centrais `fipe_brands(id, fipe_id, name, type)`, `fipe_models(id, brand_id, fipe_id, name)`, `fipe_years(id, model_id, fipe_code, year_model, fuel, label)`; `app/Fipe/FipeSource.php`, `ParallelumFipeSource.php`, `FakeFipeSource.php`; `app/Console/Commands/FipeImport.php`; `FipeController`
-- Teste: `tests/Feature/Fipe/FipeImportTest.php`, `tests/Feature/Fipe/FipeApiTest.php`
+- Criar: migration central `fipe` — `id, type enum(carros,motos,caminhoes), brand_fipe_id, brand, model_fipe_id, model, fipe_code, year_model, fuel, label, price_cents, reference_month date, updated_at`; `unique(fipe_code, year_model, fuel)`; índices `(type, brand)` e `(type, brand_fipe_id, model)` para os selects do painel. `year_model = 32000` é o "zero km" da FIPE.
+- Criar: `app/Models/Fipe.php` (`protected $connection = 'central'`), `app/Fipe/{FipeSource,FakeFipeSource,<Fornecedor>FipeSource}.php`, `app/Console/Commands/FipeSync.php`, `app/Jobs/SyncFipeModel.php`, `FipeController`
+- Teste: `tests/Feature/Fipe/FipeSyncTest.php`, `tests/Feature/Fipe/FipeApiTest.php`
 
 **Interfaces:**
-- Produz: `interface FipeSource { brands(string $type): iterable; models(string $type, string $brandId): iterable; years(string $type, string $brandId, string $modelId): iterable; }` (cada item `['id'=>..., 'name'=>...]`; anos com `fipe_code`, `year_model`, `fuel`). `fipe:import {--type=cars}` agendado mensalmente. API (painel): `GET /api/v1/fipe/brands`, `/fipe/brands/{id}/models`, `/fipe/models/{id}/years`. A leitura usa a conexão **central** explicitamente (`protected $connection = 'central'`).
+- Produz: `interface FipeSource { latestReference(): array{code:string, month:string}; brands(string $type, string $ref): iterable; models(string $type, string $brandId, string $ref): iterable; years(string $type, string $brandId, string $modelId, string $ref): iterable; price(string $type, string $brandId, string $modelId, string $yearId, string $ref): array{fipe_code, year_model, fuel, label, price_cents}; }`. O adaptador converte `R$ 45.900,00` para centavos.
+- `php artisan fipe:sync {--type=*}` agendado **mensalmente** (`monthlyOn(5)`, depois que a FIPE publica a tabela do mês). Lê a referência mais recente e enfileira um `SyncFipeModel` por modelo na fila `fipe`.
+- `SyncFipeModel` faz upsert por `(fipe_code, year_model, fuel)` e grava `reference_month`. É idempotente: a linha com `reference_month` igual ao mês atual é pulada, o que torna a varredura retomável sem tabela de controle.
+- Throttle `FIPE_RATE_PER_MINUTE` (`RateLimiter`; estourou → `release()` com atraso, inclusive para o dia seguinte se a cota diária acabar); retry `[60, 300, 900]`; erro num modelo não derruba os outros.
+- Linha que sumiu da FIPE não é apagada (veículos antigos apontam para ela); fica com o `reference_month` antigo.
+- API (painel): `GET /api/v1/fipe/{type}/brands`, `/fipe/{type}/brands/{brandFipeId}/models`, `/fipe/{type}/models/{modelFipeId}/years` (cada ano com `fipe_code`, `year_model`, `fuel`, `label`, `price_cents`).
 
-- [ ] **Passo 1:** conferir a doc do endpoint FIPE escolhido (`deividfortuna.github.io/fipe` v2 ou equivalente) e o limite de requisições; se não confirmar, adaptador marcado "conferir contra a doc".
-- [ ] **Passo 2: testes vermelhos:** import com `FakeFipeSource` (2 marcas, 3 modelos, 4 anos) cria os registros; rodar de novo não duplica (upsert por `fipe_id`/`fipe_code+year_model`); falha da fonte no meio não apaga o que existia; com tenancy inicializada, `GET /fipe/brands` ainda lê o central.
-- [ ] **Passo 3:** FAIL → implementar → PASS. **Passo 4:** commit `feat(api): catálogo FIPE central com import mensal`.
+- [ ] **Passo 1: escolher e conferir a fonte.** API da FIPE (`veiculos.fipe.org.br`, sem doc oficial) ou o espelho Parallelum (`fipe.parallelum.com.br/api/v2`, com token e cota diária). Conferir: endpoints, parâmetro de referência, **cota** e termos de uso. Volume: um preço por ano-modelo, dezenas de milhares por mês. Se a cota não fechar a varredura em ~5 dias, avisar o usuário.
+- [ ] **Passo 2: testes vermelhos** (`FakeFipeSource`: 2 tipos, 2 marcas, 3 modelos, 5 anos):
+  - primeira execução → 5 linhas em `fipe`, todas com `reference_month` do mês da fonte.
+  - mês seguinte com preço diferente → as mesmas 5 linhas, preço e `reference_month` atualizados, sem duplicar.
+  - rodar de novo no mesmo mês → `price()` não é chamado (spy no fake).
+  - fake lança exceção em 1 modelo → os outros atualizam; rodar de novo busca só esse modelo.
+  - ano que some no mês novo → a linha continua, com o `reference_month` anterior.
+  - adaptador: `'R$ 45.900,00'` → `4590000`; `'R$ 1.234.567,89'` → `123456789`.
+  - `FIPE_RATE_PER_MINUTE=2` → o 3º job no mesmo minuto volta para a fila (`assertReleased`).
+  - com tenancy inicializada, `GET /api/v1/fipe/carros/brands` ainda lê o central.
+- [ ] **Passo 3:** FAIL → implementar → PASS.
+- [ ] **Passo 4:** rodar contra a fonte real só com `--type=motos` em dev e anotar o tempo e as requisições gastas em `docs/SCALE.md`.
+- [ ] **Passo 5:** commit `feat(api): tabela FIPE central com atualização mensal`.
 
 ### Tarefa 9: Estoque — CRUD de veículo e transferência (critério 4)
 
@@ -259,7 +278,7 @@ it('rejects duplicate slug and admin email already indexed', ...); // 2 casos, a
 - Teste: `tests/Feature/VehicleTest.php`
 
 **Interfaces:**
-- Consome: `FipeYear` (Tarefa 8) para preencher `brand_name/model_name/version_name` a partir de `fipe_code + year_model`.
+- Consome: `Fipe` (Tarefa 8) para preencher `brand_name/model_name/version_name` a partir de `fipe_code + year_model`.
 - Produz: `GET /api/v1/vehicles?location_id=&status=&q=&page=` (paginado 20), `POST`, `GET|PUT|DELETE /api/v1/vehicles/{id}`, `POST /api/v1/vehicles/{id}/transfer {location_id}`. `VehicleResource {id, slug, title, brand_name, model_name, version_name, year_model, km, price_cents, status, location:{id,name,type}, photos:[{url_400,url_1200}]}`. Evento `VehicleSaved` (interno, para cache).
 
 - [ ] **Passo 1: testes vermelhos:** criar sem `location_id` → 422; com `fipe_code` inexistente → 422; com `price_cents: "45.900,00"` ou `45900.5` → 422; criação preenche nomes FIPE; `slug` = `marca-modelo-ano-<id>`; ID do tenant B → 404; filtro `location_id` devolve só os daquele local; local garagem inativa → 422; `transfer` troca o local e grava `vehicle_transfers` com `user_id` e `from/to`; `transfer` para o mesmo local → 422; placa (`ABC1234`/`ABC1D23`) e chassi (17, sem I/O/Q) validados quando enviados.
@@ -361,7 +380,7 @@ it('rejects duplicate slug and admin email already indexed', ...); // 2 casos, a
 - Front: campo "placa ou chassi" no form, escondido pela flag em `GET /api/v1/me` (`features.vehicle_lookup`)
 
 **Interfaces:**
-- Produz: `PlateOrVin::parse(string): PlateOrVin` (lança `InvalidArgumentException`); `interface VehicleLookup { lookup(PlateOrVin $q): LookupResult; provider(): string; }`; `LookupResult::fromArray(array): self` com whitelist `plate, vin, brand, model, year_manufacture, year_model, color, fuel, fipe_codes[]`; `FipeMatcher::match(LookupResult): FipeMatch` com `FipeMatch {kind: 'direct'|'candidates'|'none', candidates: FipeYear[] (máx. 10, ordenados)}`. `POST /api/v1/vehicle-lookups {query}` → `{result, match}`; flag desligada → 404.
+- Produz: `PlateOrVin::parse(string): PlateOrVin` (lança `InvalidArgumentException`); `interface VehicleLookup { lookup(PlateOrVin $q): LookupResult; provider(): string; }`; `LookupResult::fromArray(array): self` com whitelist `plate, vin, brand, model, year_manufacture, year_model, color, fuel, fipe_codes[]`; `FipeMatcher::match(LookupResult): FipeMatch` com `FipeMatch {kind: 'direct'|'candidates'|'none', candidates: Fipe[] (máx. 10, ordenados)}`. `POST /api/v1/vehicle-lookups {query}` → `{result, match}`; flag desligada → 404.
 
 - [ ] **Passo 1: testes vermelhos:**
   - `PlateOrVin`: `ABC1234` e `abc-1d23` válidos (normaliza para maiúsculas, sem hífen); `9BWZZZ377VT004251` válido; chassi com `I`, `O` ou `Q`, ou com 16 caracteres → exceção.
