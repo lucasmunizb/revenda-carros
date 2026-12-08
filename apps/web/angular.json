@@ -73,6 +73,7 @@
           "defaultConfiguration": "development",
           "options": {
             "allowedHosts": [
+              "localhost",
               "vitrine"
             ]
           }
@@ -151,6 +152,7 @@
           "defaultConfiguration": "development",
           "options": {
             "allowedHosts": [
+              "localhost",
               "painel"
             ]
           }
