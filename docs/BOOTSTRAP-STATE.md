@@ -24,7 +24,7 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - LGPD: 12 meses confirmado pelo usuário
 - skill "4 agentes": descartada pelo usuário
 - plano APROVADO 2026-12-08: mesma origem mantida (serve p/ prod); anti-bot honeypot→Turnstile→captcha conforme gatilho; fotos só via Storage::disk('media') (local no MVP, S3-compatível BR em prod)
-- execução: inline (sem subagentes); toolchain PHP/Composer/k6 TUDO via Docker (host só tem Node 22 + Docker)
+- execução: inline (sem subagentes); REGRA DO USUÁRIO: toda ferramenta via Docker, nunca instalar nada no host (inclui Node/npm, Playwright, k6)
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
@@ -40,11 +40,12 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - imagem dev/CI: infra/docker/php-dev.Dockerfile (php:8.4-cli + pdo_mysql, pcntl, redis 6.3.0). Prod = Fase 5
 - apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4
 - rota /up do skeleton substituída por /health (fora do grupo web)
+- Fase 4: regra "tudo via Docker, nada instalado no host" vira rule em .claude/rules/ia-limites.md + comandos do CLAUDE.md só no formato `docker compose run --rm ...`
 
 ## Pendências do usuário
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- Fase 3: Tarefa 1 FEITA (2026-12-08). Próxima: Tarefa 2 (workspace Angular em apps/web; conferir Node exigido pelo Angular 22 — host tem Node 22.22/npm 9.2, decidir se roda via Docker node:LTS). Depois Tarefa 3 (carregar frontend-ux).
+- Fase 3: Tarefa 1 FEITA (2026-12-08). Próxima: Tarefa 2 (workspace Angular em apps/web; Node/npm SEMPRE via Docker (imagem node conforme exigência do Angular 22), nunca o Node do host). Depois Tarefa 3 (carregar frontend-ux).
 - Tarefas 4–16 só depois das fases 4–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
