@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12-08
+Fase concluída: 3   Próxima: 4 (.claude/ do projeto)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -24,6 +24,7 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - LGPD: 12 meses confirmado pelo usuário
 - skill "4 agentes": descartada pelo usuário
 - plano APROVADO 2026-12-08: mesma origem mantida (serve p/ prod); anti-bot honeypot→Turnstile→captcha conforme gatilho; fotos só via Storage::disk('media') (local no MVP, S3-compatível BR em prod)
+- FRONTEND ADIADO (decisão do usuário 2026-12-08): nada de tokens, componentes ui-*, catálogo /_ui ou axe agora; a tentativa da Tarefa 3 foi descartada. Não retomar front sem pedido explícito
 - execução: inline (sem subagentes); REGRA DO USUÁRIO: toda ferramenta via Docker, nunca instalar nada no host (inclui Node/npm, Playwright, k6)
 
 ## Criado nesta fase
@@ -45,10 +46,13 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - WEB: `docker compose run --rm web npm test|run lint|run typecheck|run build`; E2E `docker compose --profile tools run --rm e2e` (Playwright 1.64.1, sobe vitrine:4200 e painel:4300 do compose). Node 24 em container. Libs `ui`/`api-client` importadas do source (tsconfig paths). Fronteira por no-restricted-imports em cada eslint.config.js
 - Fase 4: regra "tudo via Docker, nada instalado no host" vira rule em .claude/rules/ia-limites.md + comandos do CLAUDE.md só no formato `docker compose run --rm ...`
 
+## Para a Fase 5 (devops)
+- PROXY REVERSO ainda NÃO existe (nem em dev): cada serviço expõe porta própria (4200, 4300, 8000). Fase 5 entrega o Caddy base no compose e no stack.yml: mesma origem (`/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine ou painel por host), remove `X-Tenant-Host` vindo de fora, healthcheck. TLS on-demand por domínio de matriz + `tls-ask` continuam na Tarefa 15 (precisam do tenant)
+
 ## Pendências do usuário
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- Fase 3: Tarefas 1 e 2 FEITAS (2026-12-08). Próxima: Tarefa 3 — carregar frontend-ux (tokens + ui-*), depois k6 smoke via Docker (grafana/k6).
+- Fase 3 CONCLUÍDA 2026-12-08 (front adiado; k6 smoke só em /health: `docker compose --profile tools run --rm k6`, imagem grafana/k6:2.4.0 pinada por SHA). Próxima: Fase 4 — carregar skill-creator + seguranca-site; conferir formato de hooks em code.claude.com/docs/en/hooks ANTES de escrever .claude/settings.json; mesclar apps/api/CLAUDE.md e AGENTS.md do skeleton
 - Tarefas 4–16 só depois das fases 4–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

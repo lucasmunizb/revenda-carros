@@ -1,6 +1,11 @@
 # Escalabilidade — Revenda de Carros — 2026-12-07
 
-## Degrau atual: 1 — nada medido ainda (não existe código)
+## Degrau atual: 2 (local) — smoke k6 rodando
+| Data | Alvo | Carga | p95 | Erro | Onde |
+|---|---|---|---|---|---|
+| 2026-12-08 | `GET /health` | 10 VUs, 30 s (300 req) | 10,65 ms | 0% | dev local (WSL2, compose) |
+
+Só prova que o porteiro funciona (`scripts/load/smoke.js`, sai com código ≠ 0 se reprovar). Não é número de escala: sem staging, sem dados, sem as rotas da tabela abaixo.
 Tudo abaixo é **meta e estimativa**. Vira número real no degrau 2 (k6 contra staging com dados do tamanho do cenário). Banco vazio mente: o seed do teste tem o volume do cenário.
 
 ## Cenários (definidos pelo usuário; as premissas marcadas * são minhas)

@@ -37,6 +37,14 @@ services:
     command: npx playwright test
     depends_on: [vitrine, painel]
 
+  # Smoke de carga: docker compose --profile tools run --rm k6
+  k6:
+    image: grafana/k6:2.4.0@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    profiles: ["tools"]
+    volumes: ["./scripts/load:/scripts:ro"]
+    command: run /scripts/smoke.js
+    depends_on: [api]
+
   api:
     build: { context: ., dockerfile: infra/docker/php-dev.Dockerfile }
     user: "${UID:-1000}:${GID:-1000}"
