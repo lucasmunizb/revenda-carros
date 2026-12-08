@@ -1,0 +1,11 @@
+# Segredos: nunca no repo (cada app tem .env.example sem segredo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+node_modules/
+.DS_Store
+.idea/
+.vscode/

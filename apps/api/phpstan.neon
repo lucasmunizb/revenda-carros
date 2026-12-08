@@ -1,0 +1,9 @@
+# Conferido 2026-12-08: README larastan/larastan 3.x. Nível 6 conforme o plano.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - app/
+    level: 6
