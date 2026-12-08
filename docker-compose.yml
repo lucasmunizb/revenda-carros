@@ -1,5 +1,42 @@
 # Dev local. Staging/prod: stack.yml (Fase 5).
+x-node: &node
+  image: node:24-bookworm-slim   # Angular 22 exige Node ^22.22.3 || ^24.15 || ^26 (angular.dev/reference/versions, 2026-12-08)
+  user: "${UID:-1000}:${GID:-1000}"
+  working_dir: /app
+  volumes: ["./apps/web:/app"]
+
 services:
+  # Ferramentas do front: docker compose run --rm web npm test|run lint|run typecheck
+  web:
+    <<: *node
+    profiles: ["tools"]
+
+  vitrine:
+    <<: *node
+    command: npx ng serve vitrine --host 0.0.0.0 --port 4200
+    ports: ["4200:4200"]
+
+  painel:
+    <<: *node
+    command: npx ng serve painel --host 0.0.0.0 --port 4300
+    ports: ["4300:4300"]
+
+  # E2E: docker compose run --rm e2e  (imagem pinada na mesma versão do @playwright/test)
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    profiles: ["tools"]
+    init: true
+    ipc: host
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes: ["./apps/web:/app"]
+    environment:
+      CI: "true"
+      VITRINE_URL: http://vitrine:4200
+      PAINEL_URL: http://painel:4300
+    command: npx playwright test
+    depends_on: [vitrine, painel]
+
   api:
     build: { context: ., dockerfile: infra/docker/php-dev.Dockerfile }
     user: "${UID:-1000}:${GID:-1000}"

@@ -40,12 +40,13 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - imagem dev/CI: infra/docker/php-dev.Dockerfile (php:8.4-cli + pdo_mysql, pcntl, redis 6.3.0). Prod = Fase 5
 - apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4
 - rota /up do skeleton substituída por /health (fora do grupo web)
+- WEB: `docker compose run --rm web npm test|run lint|run typecheck|run build`; E2E `docker compose --profile tools run --rm e2e` (Playwright 1.64.1, sobe vitrine:4200 e painel:4300 do compose). Node 24 em container. Libs `ui`/`api-client` importadas do source (tsconfig paths). Fronteira por no-restricted-imports em cada eslint.config.js
 - Fase 4: regra "tudo via Docker, nada instalado no host" vira rule em .claude/rules/ia-limites.md + comandos do CLAUDE.md só no formato `docker compose run --rm ...`
 
 ## Pendências do usuário
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- Fase 3: Tarefa 1 FEITA (2026-12-08). Próxima: Tarefa 2 (workspace Angular em apps/web; Node/npm SEMPRE via Docker (imagem node conforme exigência do Angular 22), nunca o Node do host). Depois Tarefa 3 (carregar frontend-ux).
+- Fase 3: Tarefas 1 e 2 FEITAS (2026-12-08). Próxima: Tarefa 3 — carregar frontend-ux (tokens + ui-*), depois k6 smoke via Docker (grafana/k6).
 - Tarefas 4–16 só depois das fases 4–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
