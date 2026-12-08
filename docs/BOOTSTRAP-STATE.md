@@ -40,6 +40,7 @@ Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12
 - imagem dev/CI: infra/docker/php-dev.Dockerfile (php:8.4-cli + pdo_mysql, pcntl, redis 6.3.0). Prod = Fase 5
 - apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4
 - rota /up do skeleton substituída por /health (fora do grupo web)
+- SECRETS (decisão do usuário 2026-12-08): local = .env; produção = Docker secrets. API lê `X_FILE` → `X` no boot (app/Support/DockerSecrets.php, antes do .env). Fase 5: stack.yml declara secrets + `X_FILE`; `config:cache` só no start do container, nunca no build da imagem; nenhum segredo em `environment:`
 - MAKEFILE (pedido do usuário, "por enquanto só isso"): `make up` (sobe tudo + migrate), `make down`, `make migrate` (central em database/migrations + tenant padrão `tenant_padrao` em database/migrations/tenant via DB_DATABASE). Na Tarefa 4 trocar o tenant padrão por tenant:create/tenants:migrate do stancl
 - WEB: `docker compose run --rm web npm test|run lint|run typecheck|run build`; E2E `docker compose --profile tools run --rm e2e` (Playwright 1.64.1, sobe vitrine:4200 e painel:4300 do compose). Node 24 em container. Libs `ui`/`api-client` importadas do source (tsconfig paths). Fronteira por no-restricted-imports em cada eslint.config.js
 - Fase 4: regra "tudo via Docker, nada instalado no host" vira rule em .claude/rules/ia-limites.md + comandos do CLAUDE.md só no formato `docker compose run --rm ...`

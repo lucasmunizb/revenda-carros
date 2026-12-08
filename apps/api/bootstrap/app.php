@@ -2,11 +2,15 @@
 
 use App\Exceptions\ProblemJson;
 use App\Http\Controllers\Internal\HealthController;
+use App\Support\DockerSecrets;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Docker secrets (X_FILE) antes do .env: em produção é daqui que vêm as senhas.
+DockerSecrets::load();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
