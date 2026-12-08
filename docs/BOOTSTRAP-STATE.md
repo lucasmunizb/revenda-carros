@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 2   Próxima: 3 (esqueleto)   Atualizado: 2026-12-07
+Fase concluída: 2   Próxima: 3 (esqueleto, em andamento)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -23,6 +23,8 @@ Fase concluída: 2   Próxima: 3 (esqueleto)   Atualizado: 2026-12-07
 - versões conferidas 2026-12-07: Laravel 13 + PHP 8.4, Angular 22, stancl/tenancy 3.10.1 (PermissionControlledMySQLDatabaseManager), Reverb, MySQL 8.4 LTS
 - LGPD: 12 meses confirmado pelo usuário
 - skill "4 agentes": descartada pelo usuário
+- plano APROVADO 2026-12-08: mesma origem mantida (serve p/ prod); anti-bot honeypot→Turnstile→captcha conforme gatilho; fotos só via Storage::disk('media') (local no MVP, S3-compatível BR em prod)
+- execução: inline (sem subagentes); toolchain PHP/Composer/k6 TUDO via Docker (host só tem Node 22 + Docker)
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
@@ -33,12 +35,16 @@ Fase concluída: 2   Próxima: 3 (esqueleto)   Atualizado: 2026-12-07
 
 - docs/superpowers/plans/2026-12-07-revenda-carros.md (aguardando revisão do usuário)
 
+## Notas da Fase 3
+- API: `docker compose run --rm api composer test|lint|analyse` (Pest 5.4/PHPUnit 13, Pint, Larastan nível 6). Testes usam MySQL real, banco `testing` (infra/mysql/init.sql)
+- imagem dev/CI: infra/docker/php-dev.Dockerfile (php:8.4-cli + pdo_mysql, pcntl, redis 6.3.0). Prod = Fase 5
+- apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4
+- rota /up do skeleton substituída por /health (fora do grupo web)
+
 ## Pendências do usuário
-- skill dos "4 agentes" não está instalada — usuário vai informar o nome ou o plugin
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Próximo passo exato
-- Usuário revisa o plano (seção "Decisões deste plano": mesma origem em vez de api.*/ws.*, anti-bot sem captcha, fotos via Caddy) e escolhe execução
-- Fase 3 = Tarefas 1–3 do plano (Parte A). Carregar só frontend-ux (Tarefa 3) e escalabilidade-piramide (k6)
+- Fase 3: Tarefa 1 FEITA (2026-12-08). Próxima: Tarefa 2 (workspace Angular em apps/web; conferir Node exigido pelo Angular 22 — host tem Node 22.22/npm 9.2, decidir se roda via Docker node:LTS). Depois Tarefa 3 (carregar frontend-ux).
 - Tarefas 4–16 só depois das fases 4–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

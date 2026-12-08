@@ -31,8 +31,8 @@
 1. **Mesma origem em vez de `api.*`/`ws.*`**: Caddy roteia `/api/*`, `/broadcasting/auth` e `/app/*` em qualquer host para api/reverb. Sem CORS dinâmico. `REVERB_ALLOWED_ORIGINS=*` é aceitável porque o canal público só carrega dado público e o privado exige assinatura do `/broadcasting/auth`.
 2. **Painel identifica o tenant pela sessão**: middleware `InitializeTenancyFromSession` lê `session('tenant_id')` (sessão no Redis central) **antes** do `auth:sanctum`.
 3. **Vitrine identifica pelo host**: middleware `InitializeTenancyByVitrineHost` usa `X-Tenant-Host` só se o IP de origem estiver em `INTERNAL_CIDRS` (rede do Swarm); senão usa `Host`. O Caddy remove `X-Tenant-Host` de fora.
-4. **Anti-bot do lead**: honeypot + tempo mínimo de 3 s entre render e envio (campo `rendered_at` assinado) + rate limit. Captcha de terceiro fica para quando houver abuso medido.
-5. **Fotos** em volume compartilhado `/srv/media/{tenant_id}/vehicles/{vehicle_id}/{uuid}-{400|1200}.webp`, servidas pelo Caddy em `/media/*` com cache longo. Nome UUID v4 (não adivinhável).
+4. **Anti-bot do lead**: honeypot + tempo mínimo de 3 s entre render e envio (campo `rendered_at` assinado) + rate limit. Escada de troca: (a) mais de 5% de leads marcados como spam numa semana → ligar Cloudflare Turnstile (invisível; citar a Cloudflare na política de privacidade); (b) bot identificado passando pelo Turnstile → captcha com desafio. Lead precisa de flag `is_spam` marcável no painel para medir o gatilho.
+5. **Fotos** só via `Storage::disk('media')` (gravar e gerar URL; proibido caminho de arquivo direto). MVP/dev: driver `local` em `/srv/media/{tenant_id}/vehicles/{vehicle_id}/{uuid}-{400|1200}.webp`, servido pelo Caddy em `/media/*` com cache longo. Produção com mais de um nó: driver `s3` apontando para storage S3-compatível no Brasil (MinIO ou provedor nacional) — troca só de config. Nome UUID v4 (não adivinhável).
 6. **Política de privacidade** por tenant em tabela `privacy_policies`; `tenant:create` publica a v1 a partir de `apps/api/resources/legal/privacidade.md`.
 7. **Papéis**: `owner | manager | seller`. Filiais/garagem: só `owner|manager`. Estoque e leads: todos.
 
@@ -304,7 +304,7 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 - Front: componente de upload no form do veículo
 
 **Interfaces:**
-- Produz: `POST /api/v1/vehicles/{id}/photos` (multipart `photo`), `DELETE /api/v1/vehicles/{id}/photos/{photoId}`, `PUT /api/v1/vehicles/{id}/photos/order {ids:[]}`. `PhotoProcessor::store(UploadedFile, string $tenantId, int $vehicleId): string $uuid` grava `{tenant}/vehicles/{id}/{uuid}-400.webp` e `-1200.webp` (sem EXIF). URL pública `/media/{tenant}/vehicles/{id}/{uuid}-{w}.webp`.
+- Produz: `POST /api/v1/vehicles/{id}/photos` (multipart `photo`), `DELETE /api/v1/vehicles/{id}/photos/{photoId}`, `PUT /api/v1/vehicles/{id}/photos/order {ids:[]}`. `PhotoProcessor::store(UploadedFile, string $tenantId, int $vehicleId): string $uuid` grava `{tenant}/vehicles/{id}/{uuid}-400.webp` e `-1200.webp` (sem EXIF). URL pública sempre por `Storage::disk('media')->url(...)` (no driver local resolve para `/media/{tenant}/vehicles/{id}/{uuid}-{w}.webp`). Teste com `Storage::fake('media')`.
 
 - [ ] **Passo 1: testes vermelhos:** JPEG válido → 201 e os dois WebP existem no disco fake; PHP renomeado para `.jpg` → 422; > 10 MB → 422; > 20 fotos no veículo → 422; o arquivo final não contém o EXIF de GPS do original; foto de veículo de outro tenant → 404; apagar veículo apaga as fotos do disco.
 - [ ] **Passo 2:** `composer require intervention/image:^3` (conferir doc v3). FAIL → implementar → PASS. **Passo 3:** commit `feat: fotos de veículo reprocessadas em WebP`.
