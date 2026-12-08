@@ -9,3 +9,7 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# estado efêmero do Claude Code
+docs/SESSION-STATE.md
+.claude/settings.local.json

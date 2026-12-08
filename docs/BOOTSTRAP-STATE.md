@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 3   Próxima: 4 (.claude/ do projeto)   Atualizado: 2026-12-08
+Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -46,13 +46,25 @@ Fase concluída: 3   Próxima: 4 (.claude/ do projeto)   Atualizado: 2026-12-08
 - WEB: `docker compose run --rm web npm test|run lint|run typecheck|run build`; E2E `docker compose --profile tools run --rm e2e` (Playwright 1.64.1, sobe vitrine:4200 e painel:4300 do compose). Node 24 em container. Libs `ui`/`api-client` importadas do source (tsconfig paths). Fronteira por no-restricted-imports em cada eslint.config.js
 - Fase 4: regra "tudo via Docker, nada instalado no host" vira rule em .claude/rules/ia-limites.md + comandos do CLAUDE.md só no formato `docker compose run --rm ...`
 
+## Notas da Fase 4
+- .claude/settings.json: hooks em Python (python3 do host; jq/gh não existem no host) em .claude/hooks/: guard_bash (rm recursivo forçado, git add/commit/push/..., DROP, migrate:fresh, down -v, docker stack, kubectl delete, .env — casa também texto dentro de string, falso positivo aceito), guard_files (Read|Edit|Write: .env; lockfile e migration commitada), post_edit (pint+pest relacionado | prettier+eslint+ng test --include), stop_suite (suíte do app com mudança; respeita stop_hook_active), session_start, pre_compact (grava seção "Checkpoint automático" no fim deste arquivo ou em docs/SESSION-STATE.md)
+- testados por simulação (stdin) em 2026-12-08: guardas (ao vivo também), post_edit (API ~2,5 s, web ~5,6 s), stop, session_start. Falta teste ao vivo de RED bloqueando e de /compact (Fase 7)
+- rules: tdd, api, dados-pessoais, migrations, infra, ia-limites. SEM frontend.md (front adiado)
+- skills: nova-feature, revisar-pr, migration. deploy e incidente = Fase 5 (dependem do ambiente). nova-tela não (front adiado). Sem evals do skill-creator (procedimentos curtos)
+- agents: revisor, seguranca. "pesquisa" não criado: o Explore nativo cobre
+- CLAUDE.md raiz (53 linhas)
+
 ## Para a Fase 5 (devops)
 - PROXY REVERSO ainda NÃO existe (nem em dev): cada serviço expõe porta própria (4200, 4300, 8000). Fase 5 entrega o Caddy base no compose e no stack.yml: mesma origem (`/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine ou painel por host), remove `X-Tenant-Host` vindo de fora, healthcheck. TLS on-demand por domínio de matriz + `tls-ask` continuam na Tarefa 15 (precisam do tenant)
 
 ## Pendências do usuário
+- apagar apps/api/CLAUDE.md e apps/api/AGENTS.md (skeleton do Laravel Boost; mandam instalar PHP no host). O agente foi bloqueado pelo modo de permissão ao tentar
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
+## Verificado na doc
+- hooks, permissions, rules (paths), agents, skills: code.claude.com/docs/en/{hooks,permissions,memory,sub-agents,skills} em 2026-12-08
+
 ## Próximo passo exato
-- Fase 3 CONCLUÍDA 2026-12-08 (front adiado; k6 smoke só em /health: `docker compose --profile tools run --rm k6`, imagem grafana/k6:2.4.0 pinada por SHA). Próxima: Fase 4 — carregar skill-creator + seguranca-site; conferir formato de hooks em code.claude.com/docs/en/hooks ANTES de escrever .claude/settings.json; mesclar apps/api/CLAUDE.md e AGENTS.md do skeleton
-- Tarefas 4–16 só depois das fases 4–7 do bootstrap
+- Fase 4 CONCLUÍDA 2026-12-08. Próxima: Fase 5 — carregar só a skill devops e entregar este arquivo a ela. Ordem: imagem prod (Dockerfile multi-stage + HEALTHCHECK /health) → Caddy base → CI (.github/workflows/ci.yml com porteiros) → CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
+- Tarefas 4–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
