@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 4   Em andamento: 5 (entrega 1 de 6 feita)   Atualizado: 2026-12-08
+Fase concluída: 4   Em andamento: 5 (entregas 1 e 2 de 6 feitas)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -79,7 +79,12 @@ Fase concluída: 4   Em andamento: 5 (entrega 1 de 6 feita)   Atualizado: 2026-1
 - trusted proxies: com FastCGI o Caddy manda o IP real em REMOTE_ADDR (não precisa de X-Forwarded no Laravel); só volta a importar se houver Cloudflare na frente do Caddy (aí `trusted_proxies` no Caddy)
 - pm.max_children = 5 (padrão da imagem): ajustar pelo k6 em staging
 
+- ENTREGA 2 (borda Caddy) FEITA 2026-12-08: infra/docker/caddy.Dockerfile (binário recompilado com x/net 0.62.0, CVE-2026-78661; Trivy HIGH/CRITICAL = 0; não-root), infra/caddy/ (Caddyfile + api-{fastcgi,http}.caddy), `make test-caddy`, stack.yml (validado só com `compose config`; nunca subiu num Swarm). Dev: borda em :8090 (8080 é da Evolution API do usuário)
+- :8081 = porta interna do Caddy (SSR e tls-ask; php-fpm não fala HTTP). Nunca publicar
+- pendências da borda: imagens de prod de vitrine/painel e serviço reverb (502 até lá); TLS (Tarefa 15; sem HTTPS o cookie Secure não funciona em staging); CSP por app; `security.allowedHosts` do build da vitrine vazio (domínios de matriz são dinâmicos: resolver na imagem da vitrine); senha no Redis (hoje só rede internal); usuário `app` precisa de permissão de criar schema/usuário em prod (Tarefa 4)
+- CI deve rodar `make test-caddy` e Trivy nas duas imagens (api, caddy)
+
 ## Próximo passo exato
-- Fase 5, entrega 2: Caddy base (imagem própria caddy alpine + apk upgrade; compose dev + stack.yml), crescendo o infra/caddy/Caddyfile: domínio do painel (login central) × domínios de matriz (vitrine); rotas do painel/login bloqueadas nos domínios de matriz; `header_up -X-Tenant-Host`; `/app/*` → reverb; cabeçalhos de segurança. Cada regra com teste (curl contra o Caddy). Depois: CI → CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
+- Fase 5, entrega 3: CI (.github/workflows/ci.yml) com os porteiros da skill devops; conferir doc do Actions antes. Depois: CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
 - Tarefas 4–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

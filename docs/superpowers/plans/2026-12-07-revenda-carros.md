@@ -205,7 +205,7 @@ Os casos de schema, rollback e duplicidade exercitam a Action direto (`app(Creat
 - Teste: `tests/Feature/Tenancy/IdentificationTest.php`, `tests/Feature/TlsAskTest.php`
 
 **Interfaces:**
-- Produz: grupos de rota `painel` (`web` + `InitializeTenancyFromSession` + `auth:sanctum`) em `/api/v1/*` e `vitrine` (`InitializeTenancyByVitrineHost`) em `/api/v1/vitrine/*`. `GET /internal/tls-ask?domain=` → 200 se o domínio está em `domains`, senão 404 (só da rede interna). `php artisan tenant:domain-add {tenant} {domain} {--primary}` (marca `tenants.primary_domain`).
+- Produz: grupos de rota `painel` (`web` + `InitializeTenancyFromSession` + `auth:sanctum`) em `/api/v1/*` e `vitrine` (`InitializeTenancyByVitrineHost`) em `/api/v1/vitrine/*`. (borda já pronta: SSR e Caddy chegam pela porta interna `:8081`, único caminho que mantém `X-Tenant-Host`) `GET /internal/tls-ask?domain=` → 200 se o domínio está em `domains`, senão 404 (só da rede interna). `php artisan tenant:domain-add {tenant} {domain} {--primary}` (marca `tenants.primary_domain`).
 
 - [ ] **Passo 1: testes vermelhos:** host `naoexiste.com` em `/api/v1/vitrine/site` → 404 problem+json; host `a.<base>` → 200 com `tenant` = `a`; `X-Tenant-Host: b.<base>` vindo de IP externo é ignorado (responde pelo `Host`); vindo de `INTERNAL_CIDRS` é usado; `/api/v1/vehicles` sem sessão → 401; sessão com `tenant_id` de tenant apagado → 401 e sessão invalidada; `tls-ask` com domínio cadastrado → 200, não cadastrado → 404, de IP externo → 403; `tenant:domain-add` recusa domínio já usado por outra revenda.
 - [ ] **Passo 2:** FAIL → implementar (middlewares com `tenancy()->initialize()`; `IpUtils::checkIp` para o CIDR) → PASS.
@@ -350,7 +350,7 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 - Teste: specs Vitest + `e2e/vitrine.spec.ts`
 
 **Interfaces:**
-- Consome: API da vitrine (Tarefa 12) via `api-client`; no servidor chama `API_INTERNAL_URL` com `X-Tenant-Host` = host original; no navegador chama `/api/v1/vitrine/*` na mesma origem.
+- Consome: API da vitrine (Tarefa 12) via `api-client`; no servidor chama `API_INTERNAL_URL` (= `http://caddy:8081`) com `X-Tenant-Host` = host original; no navegador chama `/api/v1/vitrine/*` na mesma origem.
 - Produz: rotas `/`, `/carros/:slug`, `/privacidade`. `buildVehicleJsonLd(v: VehicleDto, canonical: string): object` (`@type: Vehicle`, `name`, `brand`, `model`, `vehicleModelDate`, `mileageFromOdometer`, `offers.price` em reais, `priceCurrency: BRL`).
 
 - [ ] **Passo 1: testes vermelhos:**
@@ -364,12 +364,12 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 ### Tarefa 15: Borda Caddy (TLS sob demanda, roteamento, cabeçalhos) (critério 8)
 
 **Arquivos:**
-- Criar: `infra/caddy/Caddyfile`, `infra/caddy/test.sh`
-- Teste: `infra/caddy/test.sh` (sobe Caddy + mocks no compose com `local_certs`)
+- Modificar: `infra/caddy/Caddyfile`, `infra/caddy/test/test.sh` (a borda base já existe: Fase 5, entrega 2)
+- Teste: `make test-caddy` (acrescentar TLS com `local_certs`)
 
 **Interfaces:**
 - Consome: `GET /internal/tls-ask` (Tarefa 5).
-- Produz: roteamento — qualquer host: `/api/*`, `/broadcasting/auth`, `/sanctum/*` → api; `/app/*` → reverb; `/media/*` → `file_server` em `/srv/media` com `Cache-Control: public, max-age=31536000, immutable`; `painel.<base>` resto → estáticos do painel (fallback `index.html`); demais hosts → vitrine-ssr. `request_header -X-Tenant-Host` em tudo que vem de fora. Cabeçalhos: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, CSP por app. `on_demand_tls { ask http://api:8000/internal/tls-ask }`.
+- Já feito (não refazer): painel × matriz, bloqueios, remoção de `X-Tenant-Host`, `/app/*`, cabeçalhos genéricos. Falta: `on_demand_tls { ask http://localhost:8081/internal/tls-ask }`, porta 443 no `stack.yml` (`mode: host`) com volume em `/data`, `/media/*` → `file_server` em `/srv/media` com `Cache-Control: public, max-age=31536000, immutable`, CSP por app. Em matriz, `/api/*` só `/api/v1/vitrine/*` (rota pública nova da vitrine, inclusive lead, nasce sob esse prefixo).
 
 - [ ] **Passo 1:** conferir `caddyserver.com/docs/automatic-https#on-demand-tls` e `/docs/caddyfile/directives/request_header`; `caddy validate` passa.
 - [ ] **Passo 2: testes (script, vermelho antes do Caddyfile):** domínio não cadastrado → handshake TLS falha (`curl` sai ≠ 0); cadastrado → 200; `X-Tenant-Host` enviado de fora não chega ao upstream (mock ecoa cabeçalhos); `/media/../.env` → 404; `painel.<base>/estoque` → `index.html`; cabeçalhos de segurança presentes.
