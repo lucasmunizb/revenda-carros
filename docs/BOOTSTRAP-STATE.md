@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 4   Em andamento: 5 (entregas 1 e 2 de 6 feitas)   Atualizado: 2026-12-08
+Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -84,7 +84,14 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 e 2 de 6 feitas)   Atualizado: 
 - pendências da borda: imagens de prod de vitrine/painel e serviço reverb (502 até lá); TLS (Tarefa 15; sem HTTPS o cookie Secure não funciona em staging); CSP por app; `security.allowedHosts` do build da vitrine vazio (domínios de matriz são dinâmicos: resolver na imagem da vitrine); senha no Redis (hoje só rede internal); usuário `app` precisa de permissão de criar schema/usuário em prod (Tarefa 4)
 - CI deve rodar `make test-caddy` e Trivy nas duas imagens (api, caddy)
 
+- ENTREGA 3 (CI) FEITA 2026-12-08: .github/workflows/ci.yml (gitleaks, semgrep p/default, API, web, borda, Trivy api+caddy, E2E) + dependabot.yml (cooldown 7d). Passos rodados localmente e actionlint ok; AINDA NÃO rodou no GitHub (ver 1ª execução, sobretudo UID do runner e preparo do ambiente em clone limpo)
+- porteiro `exige-teste` (scripts/ci/exige-teste.sh, heurística por arquivo); imagens do compose de dev e php-dev pinadas por digest
+- dependabot: conferir se detecta api.Dockerfile e stack.yml (doc não diz)
+- fora do CI até a entrega de CD (sem servidor): push GHCR, preview, deploy staging + smoke, porteiro de carga, dry-run de migration (sem migration de tenant ainda), qualidade/Sonar
+- npm audit: 7 moderadas no web (porteiro barra só high+)
+- pendência do usuário: proteger `main` no GitHub (PR + checks obrigatórios, sem push direto); ADR 0004 → Accepted quando o CI passar
+
 ## Próximo passo exato
-- Fase 5, entrega 3: CI (.github/workflows/ci.yml) com os porteiros da skill devops; conferir doc do Actions antes. Depois: CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
+- Conferir a 1ª execução do CI no GitHub e corrigir o que falhar. Depois entrega 4: CD staging (push GHCR só em main) → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
 - Tarefas 4–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

@@ -1,6 +1,6 @@
 # Dev local. Staging/prod: stack.yml (Fase 5).
 x-node: &node
-  image: node:24-bookworm-slim   # Angular 22 exige Node ^22.22.3 || ^24.15 || ^26 (angular.dev/reference/versions, 2026-12-08)
+  image: node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f   # Angular 22 exige Node ^22.22.3 || ^24.15 || ^26 (angular.dev/reference/versions, 2026-12-08)
   user: "${UID:-1000}:${GID:-1000}"
   working_dir: /app
   volumes: ["./apps/web:/app"]
@@ -23,7 +23,7 @@ services:
 
   # E2E: docker compose run --rm e2e  (imagem pinada na mesma versão do @playwright/test)
   e2e:
-    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
     profiles: ["tools"]
     init: true
     ipc: host
@@ -69,7 +69,7 @@ services:
     depends_on: [api, vitrine, painel]
 
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     environment:
       MYSQL_ROOT_PASSWORD: root   # só local
       MYSQL_DATABASE: app
@@ -85,7 +85,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7
+    image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

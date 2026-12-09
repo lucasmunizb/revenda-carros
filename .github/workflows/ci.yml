@@ -1,0 +1,130 @@
+# Porteiros do CI. Os comandos são os mesmos do dev (docker compose): o runner só precisa de Docker.
+# Conferido 2026-12-08: docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax;
+# actions/checkout v7.0.1 por git ls-remote.
+# Push de imagem, deploy em staging, preview e porteiro de carga: entrega de CD (não há servidor).
+# shortcut: sem cache de vendor/node_modules/camadas; ligar quando o pipeline passar de 10 min.
+# shortcut: as imagens usadas em `docker run` abaixo não são vistas pelo Dependabot; atualizar à mão.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'   # semanal: pega apk upgrade e CVE nova sem depender de commit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  seguranca:
+    name: segredos e SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: gitleaks (histórico inteiro)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner
+      # shortcut: p/default são regras vivas do registry, podem avermelhar a main sem mudança de código; fixar um ruleset no repo se incomodar.
+      - name: semgrep
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062 semgrep scan --config p/default --error --metrics=off
+
+  exige-teste:
+    name: PR com código traz teste
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - env:
+          BASE: ${{ github.base_ref }}
+        run: git diff --name-only --diff-filter=AMR "origin/$BASE...HEAD" | sh scripts/ci/exige-teste.sh
+
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Preparar ambiente
+        run: |
+          # containers escrevem no checkout: precisam do UID/GID do runner
+          printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+          cp apps/api/.env.example apps/api/.env
+      - run: docker compose run --rm --no-deps api composer install --no-interaction
+      - run: docker compose run --rm --no-deps api php artisan key:generate
+      - run: docker compose run --rm --no-deps api composer validate --strict
+      - run: docker compose run --rm --no-deps api composer lint
+      - run: docker compose run --rm --no-deps api composer analyse
+      - run: docker compose run --rm --no-deps api composer audit
+      - run: docker compose run --rm api composer test
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+      - run: docker compose run --rm -e HOME=/tmp web npm ci
+      - run: docker compose run --rm -e HOME=/tmp web npm run lint
+      - run: docker compose run --rm -e HOME=/tmp web npm run typecheck
+      - run: docker compose run --rm -e HOME=/tmp web npm audit --audit-level=high
+      - run: docker compose run --rm -e HOME=/tmp web npm test
+      - run: docker compose run --rm -e HOME=/tmp web npm run build
+
+  borda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make test-caddy
+
+  imagens:
+    name: imagens de produção (build + Trivy)
+    needs: [seguranca, api, borda]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build -f infra/docker/api.Dockerfile -t "api:$GITHUB_SHA" .
+      - run: docker build -f infra/docker/caddy.Dockerfile -t "caddy:$GITHUB_SHA" infra/caddy
+      - name: Trivy api
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "api:$GITHUB_SHA"
+      - name: Trivy caddy
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "caddy:$GITHUB_SHA"
+
+  e2e:
+    name: E2E 375/1280
+    needs: [api, web, borda]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Preparar ambiente
+        run: |
+          printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
+          cp apps/api/.env.example apps/api/.env
+      - run: docker compose run --rm --no-deps api composer install --no-interaction
+      - run: docker compose run --rm --no-deps api php artisan key:generate
+      - run: docker compose run --rm -e HOME=/tmp web npm ci
+      - run: docker compose up -d --wait api vitrine painel caddy
+      - name: Esperar o ng serve compilar
+        run: |
+          for url in http://localhost:4200 http://localhost:4300; do
+            curl -fsS -o /dev/null --retry 90 --retry-delay 2 --retry-all-errors "$url"
+          done
+      - run: docker compose --profile tools run --rm -e HOME=/tmp e2e
+      - if: failure()
+        run: docker compose logs --tail=100
