@@ -6,7 +6,7 @@ Dados pessoais de clientes (LGPD: matriz controladora, plataforma operadora) e p
 
 ## Stack
 Laravel 13 (PHP 8.4) API + Reverb · stancl/tenancy 3.10 · MySQL 8.4 · Redis · Angular 22 (vitrine SSR, painel SPA) · Docker (Swarm em prod).
-Decisões: `docs/adr/`.
+Decisões: `docs/adr/`. Padrão de código (Actions, sem Repository, N+1 quebra teste): ADR 0004 + `.claude/rules/arquitetura.md`.
 
 ## Comandos (tudo em container; nada instalado no host)
 | O quê | Comando |

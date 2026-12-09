@@ -54,6 +54,11 @@ Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2
 - agents: revisor, seguranca. "pesquisa" não criado: o Explore nativo cobre
 - CLAUDE.md raiz (53 linhas)
 
+## Padrão de código (entre Fase 4 e 5, pedido do usuário 2026-12-08)
+- ADR 0004 (Proposed → Accepted quando o CI da Fase 5 rodar a suíte Arch e CreateTenant existir): Actions + Eloquent direto, Strategy só p/ fornecedor, Model::shouldBeStrict fora de prod (prod loga N+1), Larastan 8
+- spec/plano: docs/superpowers/{specs,plans}/2026-12-08-padrao-codigo*. Plano EXECUTADO: suíte Arch em tests/Arch (no composer test), rule .claude/rules/arquitetura.md, revisar-pr item 8, Tarefa 4 do plano principal reescrita com CreateTenant
+- Fase 5: o CI só precisa rodar `composer test` (já inclui Arch) e `composer analyse` (nível 8)
+
 ## Para a Fase 5 (devops)
 - PROXY REVERSO ainda NÃO existe (nem em dev): cada serviço expõe porta própria (4200, 4300, 8000). Fase 5 entrega o Caddy base no compose e no stack.yml: mesma origem (`/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine ou painel por host), remove `X-Tenant-Host` vindo de fora, healthcheck. TLS on-demand por domínio de matriz + `tls-ask` continuam na Tarefa 15 (precisam do tenant)
 

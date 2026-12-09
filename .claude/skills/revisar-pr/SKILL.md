@@ -16,6 +16,7 @@ Para cada item: **ok / falha / n.a.**, com arquivo:linha como evidência. "Não 
 5. **LGPD** (`.claude/rules/dados-pessoais.md`) — campo pessoal novo tem finalidade, criptografia quando sensível, não vai para log, tem caminho de exclusão.
 6. **Migrations** — append-only, pasta certa (central × tenant), expand/contract, índice justificado.
 7. **Carga** — tocou rota quente (vitrine, busca, listagem)? Tem número do k6 antes/depois; sem N+1 (eager loading), paginação com limite.
-8. **Docs** — `CLAUDE.md` e rules continuam verdadeiros; nada de spec copiada para lá.
+8. **Arquitetura e desempenho** (`.claude/rules/arquitetura.md`, ADR 0004) — regra de negócio em Action (não em controller/command/job); Eloquent sem Repository; Strategy só para fornecedor trocável; nada abstraído antes da 3ª repetição; listagem paginada com eager loading; trabalho lento em Job; cache com invalidação; `composer analyse` (nível 8) limpo; nenhum `ignoring()` novo no `ArchTest` sem justificativa.
+9. **Docs** — `CLAUDE.md` e rules continuam verdadeiros; nada de spec copiada para lá.
 
 Saída: achados por severidade (crítico, alto, médio, baixo), cada um com evidência e correção proposta. Fim: "pode abrir o PR" ou "não pode, por causa de X".

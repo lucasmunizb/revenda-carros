@@ -51,6 +51,7 @@
 apps/api/
   app/Tenancy/InitializeTenancyFromSession.php      # painel
   app/Tenancy/InitializeTenancyByVitrineHost.php    # vitrine
+  app/Actions/<Domínio>/<VerboSubstantivo>.php     # regra de negócio (ADR 0004); 1ª: Tenants/CreateTenant
   app/Console/Commands/TenantCreate.php
   app/Console/Commands/LeadsPurgeExpired.php
   app/Console/Commands/FipeSync.php
@@ -156,12 +157,13 @@ it('renders api errors as problem+json', function () {
 ### Tarefa 4: Tenancy + `tenant:create` com usuário MySQL por schema (critério 1)
 
 **Arquivos:**
-- Criar: `apps/api/app/Models/Tenant.php`, `app/Models/UserIndex.php`, `app/Console/Commands/TenantCreate.php`, migrations centrais `tenants`, `domains`, `user_index`; `tests/Support/TenantTestCase.php`
+- Criar: `apps/api/app/Models/Tenant.php`, `app/Models/UserIndex.php`, `app/Actions/Tenants/CreateTenant.php` (**exemplo de referência do ADR 0004**), `app/Console/Commands/TenantCreate.php`, migrations centrais `tenants`, `domains`, `user_index`; `tests/Support/TenantTestCase.php`
 - Modificar: `config/tenancy.php` (instalado por `php artisan tenancy:install`)
-- Teste: `tests/Feature/Tenancy/TenantCreateTest.php`, `tests/Feature/Tenancy/IsolationTest.php`
+- Teste: `tests/Feature/Tenancy/CreateTenantTest.php` (Action), `tests/Feature/Tenancy/TenantCreateCommandTest.php` (comando), `tests/Feature/Tenancy/IsolationTest.php`
 
 **Interfaces:**
-- Produz: `php artisan tenant:create {slug} {name} {admin_email} {--admin-name=}` (senha lida por `secret()`, mín. 12). `Tenant` com `id` = slug, `tenancy_db_name` = `tenant_<slug>`, `tenancy_db_username`/`tenancy_db_password` (senha cifrada pelo cast `encrypted` do Laravel). `UserIndex(email PK, tenant_id)`. `TenantTestCase` com `$this->tenantA`/`$this->tenantB` criados **uma vez por execução** e `actingInTenant(Tenant, ?User): User`.
+- Produz: `final class App\Actions\Tenants\CreateTenant { public function handle(string $slug, string $name, string $adminEmail, string $adminName, string $adminPassword): Tenant }` — valida slug/senha/duplicidade (lança `InvalidArgumentException` com mensagem), faz todo o trabalho e o rollback. O painel de admin futuro chama a mesma Action.
+- Produz: `php artisan tenant:create {slug} {name} {admin_email} {--admin-name=}` (senha lida por `secret()`, mín. 12) — só lê a entrada, chama `CreateTenant::handle()` e imprime o resultado/erro. `Tenant` com `id` = slug, `tenancy_db_name` = `tenant_<slug>`, `tenancy_db_username`/`tenancy_db_password` (senha cifrada pelo cast `encrypted` do Laravel). `UserIndex(email PK, tenant_id)`. `TenantTestCase` com `$this->tenantA`/`$this->tenantB` criados **uma vez por execução** e `actingInTenant(Tenant, ?User): User`.
 - Slug: `^[a-z0-9]{3,30}$`.
 
 - [ ] **Passo 1:** `composer require stancl/tenancy:3.10.1`; conferir `tenancyforlaravel.com/docs/v3` (multi-database, `PermissionControlledMySQLDatabaseManager`, `TenantCreated` pipeline). Configurar o manager para MySQL.
@@ -191,8 +193,9 @@ it('rolls back everything when a migration fails', function () {
 it('rejects duplicate slug and admin email already indexed', ...); // 2 casos, assertFailed + mensagem
 ```
 (`pdoAs()` é helper em `tests/Pest.php`; `1142` = SELECT command denied.)
+Os casos de schema, rollback e duplicidade exercitam a Action direto (`app(CreateTenant::class)->handle(...)`, `toThrow(InvalidArgumentException::class)` nos inválidos). O teste do comando cobre só o caminho feliz e a mensagem de erro repassada (`assertFailed` + `expectsOutputToContain`).
 - [ ] **Passo 3:** `pest tests/Feature/Tenancy` → FAIL.
-- [ ] **Passo 4:** implementar `TenantCreate::handle(): int` — valida, cria `Tenant` + `Domain` `<slug>.<APP_BASE_DOMAIN>`, deixa o pipeline criar schema/usuário/migrations, cria admin `owner` no tenant, `UserIndex`, garagem inativa e policy v1; em qualquer exceção: `$tenant->delete()` (dispara `DeleteDatabase`, que remove schema e usuário) + apaga `UserIndex` e relança.
+- [ ] **Passo 4:** implementar `CreateTenant::handle()` — valida, cria `Tenant` + `Domain` `<slug>.<APP_BASE_DOMAIN>`, deixa o pipeline criar schema/usuário/migrations, cria admin `owner` no tenant, `UserIndex`, garagem inativa e policy v1; em qualquer exceção: `$tenant->delete()` (dispara `DeleteDatabase`, que remove schema e usuário) + apaga `UserIndex` e relança. Depois, `TenantCreate::handle(): int` fino: lê argumentos e `secret()`, chama a Action, `InvalidArgumentException` → `error()` + `FAILURE`. Atualizar o ADR 0004 com o caminho real do exemplo, se mudar.
 - [ ] **Passo 5:** PASS. **Passo 6:** commit `feat(api): tenant:create com schema e usuário MySQL por matriz`.
 
 ### Tarefa 5: Identificação do tenant (painel por sessão, vitrine por host) e `tls-ask` (critérios 2, 8)
