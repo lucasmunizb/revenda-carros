@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2026-12-08
+Fase concluída: 4   Em andamento: 5 (entrega 1 de 6 feita)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -69,7 +69,13 @@ Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2
 ## Verificado na doc
 - hooks, permissions, rules (paths), agents, skills: code.claude.com/docs/en/{hooks,permissions,memory,sub-agents,skills} em 2026-12-08
 
+## Notas da Fase 5
+- branch: infra/imagem-prod
+- ENTREGA 1 (imagem prod) FEITA 2026-12-08: infra/docker/api.Dockerfile (+ .dockerignore allowlist, api-entrypoint.sh). FrankenPHP 1.14 / PHP 8.4 bookworm pinado por digest, modo clássico (sem Octane), :8080 sem TLS, uid 10001, código só leitura, HEALTHCHECK curl /health. Entrypoint faz config/route/view:cache no start. Mesma imagem servirá reverb/queue/scheduler trocando o command. Testada local: healthy com DB_PASSWORD_FILE. Imagem ~990 MB (enxugar depois, não bloqueia)
+- bug corrigido com teste: DockerSecrets::load() rodava 2× no config:cache e derrubava o boot; agora idempotente
+- PENDENTE p/ Caddy: trusted proxies no Laravel (X-Forwarded-*) quando a API ficar atrás do Caddy
+
 ## Próximo passo exato
-- Fase 4 CONCLUÍDA 2026-12-08. Próxima: Fase 5 — carregar só a skill devops e entregar este arquivo a ela. Ordem: imagem prod (Dockerfile multi-stage + HEALTHCHECK /health) → Caddy base → CI (.github/workflows/ci.yml com porteiros) → CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
+- Fase 5, entrega 2: Caddy base (compose dev + stack.yml): mesma origem `/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine/painel por host; remove `X-Tenant-Host` de fora; trusted proxies no Laravel (com teste). Depois: CI → CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
 - Tarefas 4–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
