@@ -12,7 +12,7 @@ Decisões: `docs/adr/`. Padrão de código (Actions, sem Repository, N+1 quebra 
 | O quê | Comando |
 |---|---|
 | subir tudo + migrations | `make up` (derrubar: `make down`) |
-| migrations (central + tenant padrão) | `make migrate` |
+| migrations (central + todas as matrizes) | `make migrate` |
 | testes API | `docker compose run --rm api composer test` |
 | lint / tipos API | `docker compose run --rm api composer lint` · `composer analyse` |
 | CI completo, local (banco isolado) | `make ci` |

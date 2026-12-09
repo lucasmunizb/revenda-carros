@@ -28,6 +28,10 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - execução: inline (sem subagentes); REGRA DO USUÁRIO: toda ferramenta via Docker, nunca instalar nada no host (inclui Node/npm, Playwright, k6)
 - DEPLOY (decisão do usuário 2026-12-08): MANUAL por SSH, como no ~/server-stream (ver infra/k8s/x-deploy.sh lá); nenhuma credencial de servidor no GitHub; só o usuário faz deploy (outras pessoas entrarão no projeto); imagens no GHCR; chaves precisam ser recuperáveis se o PC morrer
 - REQUISITO (usuário 2026-12-08): migrations de tenant precisam dizer quais matrizes passaram, quais falharam e onde. Proposta (aguarda OK): comando próprio que segue após falha, grava resultado por matriz no central, resumo + exit != 0, repetir só as falhas, matriz canário primeiro; deploy só troca o app se todas passarem. Entra na Tarefa 4
+- TAREFA 4 FEITA 2026-12-08 (branch feat/tenancy, adiantada antes das entregas 4-6 por falta de servidor): CreateTenant, tenant:create, tenants:migrar, tabelas tenant users/locations/privacy_policies, matriz `demo` no seeder (dono@demo.local / password-demo)
+- pendências da Tarefa 4 p/ produção: grants do usuário do app no MySQL do stack.yml (como infra/mysql/init.sql, sem `testing`); APP_BASE_DOMAIN e TENANCY_CANARY; texto jurídico de resources/legal/privacidade.md; dev antigo ainda tem o schema `tenant_padrao` sem uso
+- APP_KEY agora cifra a senha MySQL de cada matriz: perdê-la ou trocá-la as deixa ilegíveis. Obrigatória no pacote sops/age com cópia em papel (entrega 4)
+- Próxima: Tarefa 5 (identificação do tenant por sessão/host + tls-ask)
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
