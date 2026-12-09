@@ -1,10 +1,41 @@
 # Conferido 2026-12-08 (version, directory, cooldown): docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 # Conferir contra a doc: schedule, e quais arquivos docker/docker-compose detectam (api.Dockerfile? stack.yml?
 # infra/caddy/test/compose.yml fica fora). Ver no GitHub, em Insights > Dependency graph > Dependabot.
+# Versões presas por decisão (ignore conferido 2026-12-09). Playwright (pacote + imagem) sobe junto, à mão.
 version: 2
 updates:
-  - { package-ecosystem: composer, directory: /apps/api, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
-  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
-  - { package-ecosystem: docker, directory: /infra/docker, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
-  - { package-ecosystem: docker-compose, directory: /, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
+  - package-ecosystem: composer
+    directory: /apps/api
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: "@playwright/test"
+      - dependency-name: "typescript"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /infra/docker
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: "php"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: "*playwright*"
+      - dependency-name: "mysql"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: "node"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
