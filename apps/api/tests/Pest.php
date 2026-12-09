@@ -1,6 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Actions\Tenants\CreateTenant;
+use App\Models\Tenant;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
@@ -15,7 +17,6 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -33,18 +34,17 @@ expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+function createTenant(string $slug, ?string $email = null): Tenant
 {
-    // ..
+    return app(CreateTenant::class)->handle($slug, "Loja {$slug}", $email ?? "dono@{$slug}.test", 'Dono', 'senha-forte-123');
+}
+
+function brokenMigrations(): void
+{
+    config(['tenancy.migration_parameters.--path' => [database_path('migrations/tenant'), base_path('tests/fixtures/broken-migration')]]);
+}
+
+function schemaExists(string $slug): bool
+{
+    return DB::connection('migrator')->select('SELECT 1 FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', ["testing_tenant_{$slug}"]) !== [];
 }

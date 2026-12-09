@@ -30,6 +30,8 @@
         <server name="DB_CONNECTION" value="mysql"/>
         <server name="DB_DATABASE" value="testing"/>
         <server name="DB_URL" value=""/>
+        <server name="TENANCY_DB_PREFIX" value="testing_tenant_"/>
+        <server name="TENANCY_USER_PREFIX" value="x_"/>
         <server name="MAIL_MAILER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>

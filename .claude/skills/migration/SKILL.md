@@ -24,8 +24,8 @@ Teste primeiro (`.claude/rules/tdd.md`): o teste de feature que precisa da tabel
 - Índice: cite a query e o EXPLAIN no PR.
 
 ## 4. Aplicar localmente
-`make migrate` aplica central + tenant padrão (`tenant_padrao`) e mostra o status de cada um.
-<!-- shortcut: tenant padrão fixo até a Tarefa 4 do plano; depois vira tenants:migrate do stancl (atualizar esta seção). -->
+`make migrate`: central e depois todas as matrizes (`php artisan tenants:migrar`), que segue após falha, grava o resultado em `tenant_migration_runs` e sai com erro se alguma não passar. `--so-falhas` repete só essas; `--canario=<slug>` (ou `TENANCY_CANARY`) migra uma primeiro. Não use `tenants:migrate` direto: para no primeiro erro.
+Uma mudança por migration: o MySQL não desfaz DDL, e uma migration pela metade não repete.
 
 ## 5. Nunca
 `migrate:fresh`, `db:wipe`, `DROP` manual: o hook bloqueia. Banco local quebrado → peça ao usuário.

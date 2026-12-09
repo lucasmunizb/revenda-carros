@@ -26,6 +26,18 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - plano APROVADO 2026-12-08: mesma origem mantida (serve p/ prod); anti-bot honeypot→Turnstile→captcha conforme gatilho; fotos só via Storage::disk('media') (local no MVP, S3-compatível BR em prod)
 - FRONTEND ADIADO (decisão do usuário 2026-12-08): nada de tokens, componentes ui-*, catálogo /_ui ou axe agora; a tentativa da Tarefa 3 foi descartada. Não retomar front sem pedido explícito
 - execução: inline (sem subagentes); REGRA DO USUÁRIO: toda ferramenta via Docker, nunca instalar nada no host (inclui Node/npm, Playwright, k6)
+- DEPLOY (decisão do usuário 2026-12-08): MANUAL por SSH, como no ~/server-stream (ver infra/k8s/x-deploy.sh lá); nenhuma credencial de servidor no GitHub; só o usuário faz deploy (outras pessoas entrarão no projeto); imagens no GHCR; chaves precisam ser recuperáveis se o PC morrer
+- REQUISITO (usuário 2026-12-08): migrations de tenant precisam dizer quais matrizes passaram, quais falharam e onde. Proposta (aguarda OK): comando próprio que segue após falha, grava resultado por matriz no central, resumo + exit != 0, repetir só as falhas, matriz canário primeiro; deploy só troca o app se todas passarem. Entra na Tarefa 4
+- TAREFA 4 FEITA 2026-12-08 (branch feat/tenancy, adiantada antes das entregas 4-6 por falta de servidor): CreateTenant, tenant:create, tenants:migrar, tabelas tenant users/locations/privacy_policies, matriz `demo` no seeder (dono@demo.local / password-demo)
+- pendências da Tarefa 4 p/ produção: APP_BASE_DOMAIN e TENANCY_CANARY; texto jurídico de resources/legal/privacidade.md; dev antigo ainda tem o schema `tenant_padrao` sem uso
+- APP_KEY agora cifra a senha MySQL de cada matriz: perdê-la ou trocá-la as deixa ilegíveis. Obrigatória no pacote sops/age com cópia em papel (entrega 4)
+- USUÁRIOS DO BANCO (decisão do usuário 2026-12-08): matriz = SELECT/INSERT/UPDATE; `app` = dados do central; `migrator` = migrations e tenant:create (prod: só o serviço `manutencao` do stack.yml); `expurgo` = SELECT/DELETE só nas tabelas expurgáveis (criar na Tarefa 12, para 12 meses e pedido do titular). Consequência: Tarefas 7+ (excluir filial, foto) usam soft delete
+- migrations das matrizes: sempre `tenants:migrar` (o `tenants:migrate` do pacote usa o usuário da matriz e falha)
+- revisor/seguranca na Tarefa 4: corrigidos rollback, lock, seed só local/testing, safeError, limites. Abertos: usuários MySQL @'%' (restringir à rede data); anonimizar/excluir usuário da equipe e user_index (Tarefa 6+); telefone da filial é comercial (sem cifra); escapar o nome da loja ao renderizar a política (vitrine); divergência do plano: sem TenantTestCase/pdoAs, usa CleansTenants
+- privacidade.md: campos [preencher] + advogado; falta registrar aceite e Termos (fatia da vitrine)
+- conformidade: docs/CONFORMIDADE.md (2 riscos altos antes da vitrine: campos [preencher] gravados na política; expurgo prometido sem rotina)
+- Tarefa 12: `expurgo` precisa de GRANT por tabela com o NOME EXATO de cada schema (curinga só vale em db.*): o migrator concede no CreateTenant e nas matrizes já existentes. Curinga em grant de banco está depreciado no MySQL 8.4 (afeta os grants do migrator numa versão futura)
+- Próxima: Tarefa 5 (identificação do tenant por sessão/host + tls-ask)
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md

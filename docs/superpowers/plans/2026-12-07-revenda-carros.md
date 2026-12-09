@@ -198,6 +198,8 @@ Os casos de schema, rollback e duplicidade exercitam a Action direto (`app(Creat
 - [ ] **Passo 4:** implementar `CreateTenant::handle()` — valida, cria `Tenant` + `Domain` `<slug>.<APP_BASE_DOMAIN>`, deixa o pipeline criar schema/usuário/migrations, cria admin `owner` no tenant, `UserIndex`, garagem inativa e policy v1; em qualquer exceção: `$tenant->delete()` (dispara `DeleteDatabase`, que remove schema e usuário) + apaga `UserIndex` e relança. Depois, `TenantCreate::handle(): int` fino: lê argumentos e `secret()`, chama a Action, `InvalidArgumentException` → `error()` + `FAILURE`. Atualizar o ADR 0004 com o caminho real do exemplo, se mudar.
 - [ ] **Passo 5:** PASS. **Passo 6:** commit `feat(api): tenant:create com schema e usuário MySQL por matriz`.
 
+> **Mudança 2026-12-09 (vale para as Tarefas 5–16):** o usuário MySQL da matriz não tem DELETE. Todo "excluir" (filial, foto, veículo) é soft delete; apagar de verdade só pelo usuário `expurgo` (Tarefa 12, GRANT por tabela e por schema). Migrations: `tenants:migrar`.
+
 ### Tarefa 5: Identificação do tenant (painel por sessão, vitrine por host) e `tls-ask` (critérios 2, 8)
 
 **Arquivos:**

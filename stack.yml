@@ -1,13 +1,17 @@
-# Swarm (staging e prod). Deploy só pela esteira de CI.
+# Swarm (staging e prod). Deploy manual por SSH, só pelo dono do projeto.
+# Conferido 2026-12-09: compose-file/configs e container-spec#configs (file, source/target, modo 0444);
+# imagem mysql "Initializing a fresh instance" (.sh sem bit de execução é carregado com source).
 # Conferido 2026-12-08: docs.docker.com/reference/compose-file/{deploy,workload-spec#ports}.
 # Validar: REGISTRY=x GIT_SHA=y PAINEL_HOST=z docker compose -f stack.yml config -q
-# Secrets criados uma vez no manager: app_key, db_password, mysql_root_password.
+# Secrets criados uma vez no manager: app_key, db_password, db_migrator_password, mysql_root_password.
+# Senhas do banco só com letras e números (infra/mysql/prod-users.sh).
 # Ainda não há vitrine, painel nem reverb (sem imagem de produção): a borda responde 502 neles.
-# Migrations: passo da esteira, antes do rolling (nunca no entrypoint).
+# Migrations e tenant:create: serviço `manutencao` (parado por padrão), o único com a senha de manutenção:
+# subir com `docker service scale <stack>_manutencao=1`, usar `docker exec` e voltar a 0. Nunca no entrypoint.
 
 x-app: &app
   image: ${REGISTRY:?}/api:${GIT_SHA:?}
-  environment:
+  environment: &app-env
     APP_KEY_FILE: /run/secrets/app_key
     DB_PASSWORD_FILE: /run/secrets/db_password
     APP_URL: https://${PAINEL_HOST:?}
@@ -68,14 +72,27 @@ services:
       test: ["CMD", "grep", "-q", "schedule:work", "/proc/1/cmdline"]
     deploy: *single
 
+  manutencao:
+    <<: *app
+    environment:
+      <<: *app-env
+      DB_MIGRATOR_USERNAME: migrator
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets: [app_key, db_password, db_migrator_password]
+    command: ["sleep", "infinity"]
+    healthcheck:
+      test: ["CMD", "true"]
+    deploy:
+      replicas: 0
+
   mysql:
     image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     environment:
       MYSQL_DATABASE: app
-      MYSQL_USER: app
-      MYSQL_PASSWORD_FILE: /run/secrets/db_password
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
-    secrets: [db_password, mysql_root_password]
+    secrets: [db_password, db_migrator_password, mysql_root_password]
+    # usuários e permissões, só na criação do volume
+    configs: [{ source: mysql_users, target: /docker-entrypoint-initdb.d/users.sh }]
     volumes: ["mysql-data:/var/lib/mysql"]
     networks: [data]
     healthcheck:
@@ -105,7 +122,11 @@ volumes:
   mysql-data:
   redis-data:
 
+configs:
+  mysql_users: { file: ./infra/mysql/prod-users.sh }
+
 secrets:
   app_key: { external: true }
   db_password: { external: true }
+  db_migrator_password: { external: true }
   mysql_root_password: { external: true }

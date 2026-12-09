@@ -1,12 +1,7 @@
 # Tudo roda em container; nada é instalado no host.
 .PHONY: up down migrate test-caddy teste teste-down ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e
 
-TENANT_DB  ?= tenant_padrao
-CENTRAL_DB := $(shell grep -E '^DB_DATABASE=' apps/api/.env 2>/dev/null | cut -d= -f2)
-DB_HOST    := $(shell grep -E '^DB_HOST=' apps/api/.env 2>/dev/null | cut -d= -f2)
 MYSQL      := docker compose exec -T -e MYSQL_PWD=root mysql mysql -uroot
-# Uma execução por banco: aplica as migrations e mostra o status de cada uma.
-MIGRATE_IN  = docker compose --progress quiet run --rm $(1) api sh -c 'php artisan migrate --force $(2) && echo && php artisan migrate:status $(2)'
 
 STEP = printf '\n\033[1;34m━━ %s\033[0m\n'
 INFO = printf '\033[0;36m   %s\033[0m\n'
@@ -38,23 +33,17 @@ down:
 	@docker compose --profile tools down --remove-orphans
 	@$(OK) "serviços derrubados"
 
-## Migrations: central (database/migrations) e tenant padrão (database/migrations/tenant)
-# shortcut: tenant padrão = schema fixo com o usuário app; na Tarefa 4 vira `tenant:create` + `tenants:migrate` (stancl) com usuário MySQL próprio.
+## Migrations: central e depois cada matriz (relata quais passaram, quais falharam e onde)
 migrate:
-	@$(STEP) "migrate [1/3] CENTRAL"
-	@$(INFO) "banco: $(CENTRAL_DB)  host: $(DB_HOST)  pasta: database/migrations"
-	@$(call MIGRATE_IN,,) || { $(FAIL) "CENTRAL ($(CENTRAL_DB)) falhou — erro acima"; exit 1; }
-	@$(OK) "CENTRAL ($(CENTRAL_DB)) ok"
-	@$(STEP) "migrate [2/3] Garantindo o banco do tenant padrão"
-	@$(INFO) "banco: $(TENANT_DB)  host: $(DB_HOST)"
-	@$(MYSQL) -e "CREATE DATABASE IF NOT EXISTS \`$(TENANT_DB)\`; GRANT ALL PRIVILEGES ON \`$(TENANT_DB)\`.* TO 'app'@'%';" \
-		|| { $(FAIL) "não consegui criar/permitir o banco $(TENANT_DB) — erro acima"; exit 1; }
-	@$(OK) "banco $(TENANT_DB) pronto"
-	@$(STEP) "migrate [3/3] TENANT padrão"
-	@$(INFO) "banco: $(TENANT_DB)  host: $(DB_HOST)  pasta: database/migrations/tenant"
-	@$(call MIGRATE_IN,-e DB_DATABASE=$(TENANT_DB),--path=database/migrations/tenant) \
-		|| { $(FAIL) "TENANT ($(TENANT_DB)) falhou — erro acima"; exit 1; }
-	@$(OK) "TENANT ($(TENANT_DB)) ok"
+	@$(STEP) "migrate [1/3] permissões do MySQL de dev"
+	@$(MYSQL) < infra/mysql/init.sql || { $(FAIL) "não consegui aplicar infra/mysql/init.sql"; exit 1; }
+	@$(STEP) "migrate [2/3] CENTRAL"
+	@docker compose --progress quiet run --rm api sh -c 'php artisan migrate --database=migrator --force && echo && php artisan migrate:status --database=migrator' \
+		|| { $(FAIL) "CENTRAL falhou — erro acima"; exit 1; }
+	@$(STEP) "migrate [3/3] MATRIZES"
+	@docker compose --progress quiet run --rm api php artisan tenants:migrar \
+		|| { $(FAIL) "alguma matriz falhou — ver acima; repetir: php artisan tenants:migrar --so-falhas"; exit 1; }
+	@$(OK) "migrations ok"
 
 ## Regras da borda (roteamento, bloqueios, cabeçalhos) contra upstreams falsos
 CADDY_TEST := docker compose -f infra/caddy/test/compose.yml
@@ -69,7 +58,7 @@ export TESTE_APP_KEY := base64:$(shell head -c32 /dev/urandom | base64)
 OVERLAY := -f docker-compose.yml -f compose.teste.yml
 TESTE   := TESTE_PORT=8091 docker compose -p revenda-teste $(OVERLAY)
 CI      := docker compose -p revenda-ci $(OVERLAY)
-SEED    := php artisan migrate --seed --force
+SEED    := sh -c 'php artisan migrate --database=migrator --force && php artisan db:seed --force'
 
 ## Sobe o ambiente de teste do zero, migrado e populado (precisa de `make up` ao menos uma vez antes, p/ dependências)
 teste:
@@ -97,6 +86,7 @@ ci-seguranca:
 	# shortcut: p/default são regras vivas do registry, podem avermelhar sem mudança de código.
 	docker run --rm -v "$(CURDIR):/src" $(SEMGREP) semgrep scan --config p/default --error --metrics=off
 
+# shortcut: sem arquivo de ambiente na cópia limpa, o phpdotenv gera avisos na suíte (não falham); silenciar se atrapalhar.
 ci-api:
 	@$(CLEANUP); \
 	$(CI) build -q api; \
