@@ -34,8 +34,9 @@ services:
       CI: "true"
       VITRINE_URL: http://vitrine:4200
       PAINEL_URL: http://painel:4300
+      BORDA_URL: http://caddy
     command: npx playwright test
-    depends_on: [vitrine, painel]
+    depends_on: [vitrine, painel, caddy]
 
   # Smoke de carga: docker compose --profile tools run --rm k6
   k6:
