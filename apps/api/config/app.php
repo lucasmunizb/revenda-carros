@@ -28,6 +28,9 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // SHA do deploy, gravado em tenant_migration_runs.
+    'release' => env('APP_RELEASE'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
