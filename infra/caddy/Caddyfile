@@ -1,0 +1,23 @@
+# Caddy de borda. Imagem: caddy:2.11 alpine pinada por digest (stack.yml / compose).
+# Conferido 2026-12-08: caddyserver.com/docs/caddyfile/directives/{php_fastcgi,reverse_proxy}.
+# Entrega 1: só a API. Entrega 2: vitrine/painel por host, X-Tenant-Host, cabeçalhos de segurança.
+# Tarefa 15: on-demand TLS por domínio de matriz (ask na API).
+
+:80 {
+	@api path /api/* /health /broadcasting/auth
+	handle @api {
+		# Forma expandida do php_fastcgi, sem try_files: o Caddy não tem cópia do código,
+		# tudo vai para o front controller do Laravel (a API não serve arquivo estático).
+		rewrite * /index.php?{query}
+		reverse_proxy {$API_FASTCGI:api:9000} {
+			transport fastcgi {
+				root /app/public
+				split .php
+			}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

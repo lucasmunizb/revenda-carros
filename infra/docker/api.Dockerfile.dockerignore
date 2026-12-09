@@ -2,6 +2,7 @@
 *
 !apps/api/
 !infra/docker/api-entrypoint.sh
+!infra/docker/api-healthcheck.sh
 apps/api/.env
 apps/api/.env.*
 apps/api/vendor/
