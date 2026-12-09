@@ -71,7 +71,8 @@ Fase concluída: 4   Em andamento: 5 (entrega 1 de 6 feita)   Atualizado: 2026-1
 
 ## Notas da Fase 5
 - branch: infra/imagem-prod
-- ENTREGA 1 (imagem prod) FEITA 2026-12-08: infra/docker/api.Dockerfile (+ .dockerignore allowlist, api-entrypoint.sh). FrankenPHP 1.14 / PHP 8.4 bookworm pinado por digest, modo clássico (sem Octane), :8080 sem TLS, uid 10001, código só leitura, HEALTHCHECK curl /health. Entrypoint faz config/route/view:cache no start. Mesma imagem servirá reverb/queue/scheduler trocando o command. Testada local: healthy com DB_PASSWORD_FILE. Imagem ~990 MB (enxugar depois, não bloqueia)
+- ENTREGA 1 (imagem prod) FEITA 2026-12-08: infra/docker/api.Dockerfile (+ .dockerignore allowlist, api-entrypoint.sh). FrankenPHP 1.14 / PHP 8.4 ALPINE pinado por digest + `apk upgrade` no build, modo clássico (sem Octane), :8080 sem TLS, uid 10001, código só leitura, HEALTHCHECK curl /health. Entrypoint faz config/route/view:cache no start. Mesma imagem servirá reverb/queue/scheduler trocando o command. Testada local: healthy com DB_PASSWORD_FILE. 438 MB
+- VULNERABILIDADES (decisão do usuário 2026-12-08: alpine, corrigir tudo que tiver correção): Trivy bookworm 391 HIGH/CRIT → alpine+apk upgrade 0 no SO. Resta 1 HIGH sem correção publicada: go-jose v3.0.5 dentro do binário frankenphp (Caddy; DoS em JWT/ACME, que este container não usa). Para o CI: Trivy `--ignore-unfixed --severity HIGH,CRITICAL` barra; Dependabot (docker) semanal atualiza o digest; rebuild periódico pega o apk upgrade novo
 - bug corrigido com teste: DockerSecrets::load() rodava 2× no config:cache e derrubava o boot; agora idempotente
 - PENDENTE p/ Caddy: trusted proxies no Laravel (X-Forwarded-*) quando a API ficar atrás do Caddy
 
