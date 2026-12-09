@@ -4,6 +4,7 @@ paths:
 ---
 # Migrations
 
+- Tabela nova traz factory e linhas no `DatabaseSeeder` (o `SeederTest` falha com tabela vazia).
 - Append-only: migration já commitada não se edita (o hook bloqueia). Corrigir = migration nova.
 - Duas pastas: `database/migrations` (central: tenants, domínios, FIPE, usuários da plataforma) e `database/migrations/tenant` (dados da matriz). Escolha pela pergunta "isso pertence a uma matriz?".
 - Expand/contract: adicionar coluna nullable → deploy → backfill → usar → só depois remover a antiga, em deploy separado. Nunca renomear/dropar coluna em uso no mesmo deploy.

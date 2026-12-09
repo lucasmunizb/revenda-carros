@@ -15,6 +15,8 @@ Decisões: `docs/adr/`. Padrão de código (Actions, sem Repository, N+1 quebra 
 | migrations (central + tenant padrão) | `make migrate` |
 | testes API | `docker compose run --rm api composer test` |
 | lint / tipos API | `docker compose run --rm api composer lint` · `composer analyse` |
+| CI completo, local (banco isolado) | `make ci` |
+| ambiente de teste populado (8091) | `make teste` (derrubar: `make teste-down`) |
 | testes da borda (Caddy) | `make test-caddy` |
 | testes web | `docker compose run --rm web npm test` |
 | lint / tipos web | `docker compose run --rm web npm run lint` · `npm run typecheck` |

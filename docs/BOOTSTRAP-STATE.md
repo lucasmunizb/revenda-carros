@@ -85,6 +85,7 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - CI deve rodar `make test-caddy` e Trivy nas duas imagens (api, caddy)
 
 - ENTREGA 3 (CI) FEITA 2026-12-08: .github/workflows/ci.yml (gitleaks, semgrep p/default, API, web, borda, Trivy api+caddy, E2E) + dependabot.yml (cooldown 7d). Passos rodados localmente e actionlint ok; AINDA NÃO rodou no GitHub; jobs api, web, borda e e2e passaram em simulação local (cópia limpa, UID 1001, MySQL novo)
+- `make ci` / `make ci-*` (o ci.yml chama os mesmos alvos) e `make teste` (:8091, admin@teste.local/password); overlay compose.teste.yml, MySQL em tmpfs
 - porteiro `exige-teste` (scripts/ci/exige-teste.sh, heurística por arquivo); imagens do compose de dev e php-dev pinadas por digest
 - dependabot: conferir se detecta api.Dockerfile e stack.yml (doc não diz)
 - fora do CI até a entrega de CD (sem servidor): push GHCR, preview, deploy staging + smoke, porteiro de carga, dry-run de migration (sem migration de tenant ainda), qualidade/Sonar

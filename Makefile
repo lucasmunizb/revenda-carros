@@ -1,5 +1,5 @@
 # Tudo roda em container; nada é instalado no host.
-.PHONY: up down migrate test-caddy
+.PHONY: up down migrate test-caddy teste teste-down ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e
 
 TENANT_DB  ?= tenant_padrao
 CENTRAL_DB := $(shell grep -E '^DB_DATABASE=' apps/api/.env 2>/dev/null | cut -d= -f2)
@@ -61,3 +61,75 @@ CADDY_TEST := docker compose -f infra/caddy/test/compose.yml
 test-caddy:
 	@$(CADDY_TEST) build -q caddy
 	@$(CADDY_TEST) run --rm tests; s=$$?; $(CADDY_TEST) down; exit $$s
+
+## Ambiente de teste (CI e testes manuais): projeto compose à parte, MySQL em memória, nunca o banco de dev.
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+export TESTE_APP_KEY := base64:$(shell head -c32 /dev/urandom | base64)
+OVERLAY := -f docker-compose.yml -f compose.teste.yml
+TESTE   := TESTE_PORT=8091 docker compose -p revenda-teste $(OVERLAY)
+CI      := docker compose -p revenda-ci $(OVERLAY)
+SEED    := php artisan migrate --seed --force
+
+## Sobe o ambiente de teste do zero, migrado e populado (precisa de `make up` ao menos uma vez antes, p/ dependências)
+teste:
+	@$(TESTE) up -d --build --wait --force-recreate mysql redis api vitrine painel caddy
+	@$(TESTE) exec -T api $(SEED)
+	@$(OK) "ambiente de teste de pé (dados novos a cada 'make teste')"
+	@$(INFO) "Painel   http://painel.localhost:8091"
+	@$(INFO) "Vitrine  http://loja.localhost:8091"
+	@$(INFO) "login    admin@teste.local / password"
+
+teste-down:
+	@$(TESTE) --profile tools down --remove-orphans
+
+## Porteiros do CI. O ci.yml chama estes mesmos alvos.
+# shortcut: Dependabot não vê estas imagens; atualizar à mão.
+GITLEAKS := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+SEMGREP  := semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+TRIVY    := aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+TRIVY_RUN = docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $(TRIVY) image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1
+# derruba o projeto de CI ao sair, com sucesso ou falha
+CLEANUP   = set -e; trap 's=$$?; [ $$s = 0 ] || $(CI) logs --tail=50; $(CI) --profile tools down --remove-orphans' EXIT
+
+ci-seguranca:
+	docker run --rm -v "$(CURDIR):/repo" $(GITLEAKS) git /repo --redact --no-banner
+	# shortcut: p/default são regras vivas do registry, podem avermelhar sem mudança de código.
+	docker run --rm -v "$(CURDIR):/src" $(SEMGREP) semgrep scan --config p/default --error --metrics=off
+
+ci-api:
+	@$(CLEANUP); \
+	$(CI) build -q api; \
+	for c in "install --no-interaction" "validate --strict" lint analyse audit; do $(CI) run --rm --no-deps api composer $$c; done; \
+	$(CI) run --rm api composer test; \
+	$(CI) run --rm api $(SEED)
+
+ci-web:
+	@$(CLEANUP); \
+	for c in ci "run lint" "run typecheck" "audit --audit-level=high" test "run build"; do $(CI) run --rm --no-deps web npm $$c; done
+
+ci-borda: test-caddy
+
+ci-imagens:
+	docker build -f infra/docker/api.Dockerfile -t revenda-ci/api .
+	docker build -f infra/docker/caddy.Dockerfile -t revenda-ci/caddy infra/caddy
+	$(TRIVY_RUN) revenda-ci/api
+	$(TRIVY_RUN) revenda-ci/caddy
+
+ci-e2e:
+	@$(CLEANUP); \
+	$(CI) build -q api caddy; \
+	$(CI) run --rm --no-deps api composer install --no-interaction; \
+	$(CI) run --rm --no-deps web npm ci; \
+	$(CI) up -d --wait api vitrine painel caddy; \
+	$(CI) exec -T api $(SEED); \
+	$(CI) --profile tools run --rm e2e
+
+## Fluxo inteiro, numa cópia limpa do working tree (não toca vendor, node_modules nem banco de dev)
+ci:
+	@{ git diff --name-only --diff-filter=AMR main; git ls-files -o --exclude-standard; } | sh scripts/ci/exige-teste.sh
+	@$(MAKE) --no-print-directory ci-seguranca
+	@set -e; dir=$$(mktemp -d); trap 'find "$$dir" -delete' EXIT; \
+	git ls-files -co --exclude-standard | tar -cf - -T - | tar -xf - -C "$$dir"; \
+	$(MAKE) --no-print-directory -C "$$dir" ci-api ci-web ci-borda ci-imagens ci-e2e
+	@$(OK) "CI completo ok"

@@ -1,0 +1,55 @@
+# Overlay do ambiente de teste/CI (make teste, make ci*). Sempre com -p próprio: rede e banco separados do dev.
+# Conferido 2026-12-08: docs.docker.com/reference/compose-file/merge (!reset, !override).
+x-http-ok: &http-ok
+  interval: 3s
+  retries: 80
+
+services:
+  mysql:
+    ports: !reset []
+    # só o init: sem volume, o banco nasce vazio a cada subida
+    volumes: !override ["./infra/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    tmpfs: [/var/lib/mysql]
+
+  api:
+    ports: !reset []
+    # --no-reload: sem ele o artisan serve não repassa estas variáveis
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+    environment:   # valores descartáveis; vencem qualquer arquivo de ambiente do checkout
+      APP_ENV: local
+      APP_KEY: ${TESTE_APP_KEY:-}
+      DB_CONNECTION: mysql
+      DB_URL: ""
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: app
+      DB_USERNAME: app
+      DB_PASSWORD: app
+      REDIS_HOST: redis
+      SESSION_DRIVER: redis
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      MAIL_MAILER: log
+
+  web:
+    environment: { HOME: /tmp }
+
+  vitrine:
+    ports: !reset []
+    environment: { HOME: /tmp }
+    healthcheck:
+      <<: *http-ok
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4200').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  painel:
+    ports: !reset []
+    environment: { HOME: /tmp }
+    healthcheck:
+      <<: *http-ok
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4300').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  e2e:
+    environment: { HOME: /tmp }
+
+  caddy:
+    ports: !override ["127.0.0.1:${TESTE_PORT:-0}:80"]   # 0 = porta livre qualquer (CI)
