@@ -22,7 +22,7 @@ Decisões: `docs/adr/`. Padrão de código (Actions, sem Repository, N+1 quebra 
 | lint / tipos web | `docker compose run --rm web npm run lint` · `npm run typecheck` |
 | E2E | `docker compose --profile tools run --rm e2e` |
 | carga (k6 smoke) | `docker compose --profile tools run --rm k6` |
-| deploy:staging | ainda não existe (Fase 5 do bootstrap) |
+| deploy (manual, só o dono) | `docs/runbooks/deploy.md` (ainda sem servidor) |
 
 Portas locais: API 8000 (`/health`), vitrine 4200, painel 4300, borda 8090 (`painel.localhost` / `<loja>.localhost`).
 
@@ -43,7 +43,7 @@ Degrau 2 (local). Número de escala: ainda não medido. Ver `docs/SCALE.md`.
 - Design e planos: `docs/superpowers/specs/`, `docs/superpowers/plans/`
 - Exemplo de TDD: `docs/EXAMPLE-TDD.md`
 - Estado do bootstrap: `docs/BOOTSTRAP-STATE.md`
-- Runbooks: `docs/runbooks/` (Fase 5)
+- Runbooks: `docs/runbooks/`
 
 ## Workflow — TDD estrito, sempre nesta ordem
 1. RED: escreva o teste que descreve o comportamento. Rode. Confirme que FALHA.
