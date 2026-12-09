@@ -1,5 +1,5 @@
 # Tudo roda em container; nada é instalado no host.
-.PHONY: up down migrate test-caddy teste teste-down ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e
+.PHONY: up down migrate test-caddy teste teste-down ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e publicar test-deploy
 
 MYSQL      := docker compose exec -T -e MYSQL_PWD=root mysql mysql -uroot
 
@@ -98,13 +98,23 @@ ci-web:
 	@$(CLEANUP); \
 	for c in ci "run lint" "run typecheck" "audit --audit-level=high" test "run build"; do $(CI) run --rm --no-deps web npm $$c; done
 
-ci-borda: test-caddy
+ci-borda: test-caddy test-deploy
+
+## Ordem do deploy (migrations antes do app) contra um docker falso
+test-deploy:
+	docker run --rm -v "$(CURDIR):/w:ro" -w /w redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe sh scripts/deploy/test.sh
 
 ci-imagens:
 	docker build -f infra/docker/api.Dockerfile -t revenda-ci/api .
 	docker build -f infra/docker/caddy.Dockerfile -t revenda-ci/caddy infra/caddy
 	$(TRIVY_RUN) revenda-ci/api
 	$(TRIVY_RUN) revenda-ci/caddy
+
+## Só o CI em main: publica no GHCR as imagens que o ci-imagens acabou de construir e escanear
+publicar: ci-imagens
+	@set -e; for i in api caddy; do \
+		docker tag revenda-ci/$$i $${REGISTRY:?}/$$i:$${GIT_SHA:?}; docker push $$REGISTRY/$$i:$$GIT_SHA; \
+	done
 
 ci-e2e:
 	@$(CLEANUP); \

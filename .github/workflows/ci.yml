@@ -1,7 +1,9 @@
 # Porteiros do CI. Cada job chama um alvo do Makefile (`make ci` roda o mesmo localmente).
 # Conferido 2026-12-08: docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax;
 # actions/checkout v7.0.1 por git ls-remote.
-# Push de imagem, deploy em staging, preview e porteiro de carga: entrega de CD (não há servidor).
+# Imagens vão ao GHCR só em push na main. Deploy é manual (scripts/deploy/deploy.sh): sem credencial de servidor aqui.
+# Conferido 2026-12-09: docs.github.com, "publishing and installing a package with GitHub Actions" (permissions, login).
+# Preview, smoke em staging e porteiro de carga: pendentes (não há servidor).
 # shortcut: sem cache de vendor/node_modules/camadas; ligar quando o pipeline passar de 10 min.
 name: CI
 
@@ -84,3 +86,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: make ci-e2e
+
+  publicar:
+    name: publica imagens no GHCR
+    if: github.event_name == 'push'
+    needs: [seguranca, api, web, borda, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - env:
+          REGISTRY: ghcr.io/${{ github.repository }}
+          GIT_SHA: ${{ github.sha }}
+        run: make publicar

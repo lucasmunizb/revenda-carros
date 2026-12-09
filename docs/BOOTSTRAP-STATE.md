@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 2026-12-08
+Fase concluída: 4   Em andamento: 5 (entregas 1 a 4 de 6 feitas)   Atualizado: 2026-12-09
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -37,7 +37,7 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - privacidade.md: campos [preencher] + advogado; falta registrar aceite e Termos (fatia da vitrine)
 - conformidade: docs/CONFORMIDADE.md (2 riscos altos antes da vitrine: campos [preencher] gravados na política; expurgo prometido sem rotina)
 - Tarefa 12: `expurgo` precisa de GRANT por tabela com o NOME EXATO de cada schema (curinga só vale em db.*): o migrator concede no CreateTenant e nas matrizes já existentes. Curinga em grant de banco está depreciado no MySQL 8.4 (afeta os grants do migrator numa versão futura)
-- Próxima: Tarefa 5 (identificação do tenant por sessão/host + tls-ask)
+- Depois do bootstrap: Tarefa 5 (identificação do tenant por sessão/host + tls-ask); branch feat/identificacao-tenant já existe
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
@@ -104,7 +104,15 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - npm audit: 7 moderadas no web (porteiro barra só high+)
 - pendência do usuário: proteger `main` no GitHub (PR + checks obrigatórios, sem push direto); ADR 0004 → Accepted quando o CI passar
 
+## Entrega 4 (CD) — 2026-12-09, branch infra/cd-staging
+- job `publicar` (push na main → GHCR por SHA); scripts/deploy/{deploy,remote,test}.sh (`make test-deploy`, dentro de ci-borda); docs/runbooks/deploy.md
+- dependabot: ignora majors presas e Playwright (atualizar pacote + imagem juntos, à mão)
+- NÃO testado: push real no GHCR e deploy em servidor. Pendente sem servidor: smoke em staging, porteiro de carga, preview, TLS
+- staging e prod no mesmo nó colidem na porta 80
+- mudar prod-users.sh exige renomear o config `mysql_users` (configs do Swarm são imutáveis)
+- usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
+
 ## Próximo passo exato
-- Conferir a 1ª execução do CI no GitHub e corrigir o que falhar. Depois entrega 4: CD staging (push GHCR só em main) → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
-- Tarefas 4–16 só depois das fases 5–7 do bootstrap
+- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Depois entrega 5 (observabilidade) → entrega 6 (servidor) → .claude/skills/{deploy,incidente}
+- Tarefas 5–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

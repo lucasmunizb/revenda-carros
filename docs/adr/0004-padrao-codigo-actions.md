@@ -1,5 +1,5 @@
 # 0004 — Regra de negócio em Actions, Eloquent direto e desempenho verificado por teste
-Status: Proposed   Data: 2026-12-08   Tipo: transversal
+Status: Accepted   Data: 2026-12-08   Tipo: transversal
 
 ## Contexto
 O risco que o usuário quer evitar é lentidão: o painel atende todas as filiais de todas as matrizes no mesmo sistema, e a vitrine perde o comprador se demora (metas em `docs/SCALE.md`: p95 < 500 ms na vitrine e na busca). São 2 devs + IA escrevendo código, e o plano ainda não diz onde mora a regra de negócio. A Tarefa 4 já precisa da mesma regra (criar matriz) em dois lugares: o comando hoje e o painel depois.
