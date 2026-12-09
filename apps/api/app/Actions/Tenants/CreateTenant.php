@@ -8,6 +8,7 @@ use App\Models\Tenant\PrivacyPolicy;
 use App\Models\Tenant\User;
 use App\Models\UserIndex;
 use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -16,6 +17,8 @@ use Throwable;
  */
 final class CreateTenant
 {
+    public function __construct(private readonly MigrateTenantSchema $migrate) {}
+
     public function handle(string $slug, string $name, string $adminEmail, string $adminName, string $adminPassword): Tenant
     {
         $adminEmail = mb_strtolower(trim($adminEmail));
@@ -24,8 +27,9 @@ final class CreateTenant
         $tenant = new Tenant(['id' => $slug, 'name' => $name]);
 
         try {
-            // O save dispara o pipeline do TenancyServiceProvider (schema, usuário, migrations).
+            // O save dispara o pipeline do TenancyServiceProvider (schema e usuário).
             $tenant->save();
+            $this->migrate->handle($tenant);
             $tenant->domains()->create(['domain' => $slug.'.'.config('tenancy.base_domain')]);
             UserIndex::create(['email' => $adminEmail, 'tenant_id' => $slug]);
 
@@ -34,12 +38,17 @@ final class CreateTenant
                 Location::create(['type' => 'garage', 'name' => 'Garagem', 'active' => false]);
                 PrivacyPolicy::create([
                     'version' => 1,
-                    'body' => str_replace('{{nome}}', $name, (string) file_get_contents(resource_path('legal/privacidade.md'))),
+                    'body' => strtr((string) file_get_contents(resource_path('legal/privacidade.md')), ['{{nome}}' => $name, '{{data}}' => now()->format('d/m/Y')]),
                     'published_at' => now(),
                 ]);
             });
         } catch (Throwable $e) {
-            $this->rollback($tenant);
+            try {
+                $this->rollback($tenant);
+            } catch (Throwable $failure) {
+                // O erro original é o que importa; o do desfazer vai para o log, para limpeza manual.
+                report(new RuntimeException("matriz '{$slug}' ficou pela metade", previous: $failure));
+            }
 
             throw $e;
         }
@@ -57,6 +66,9 @@ final class CreateTenant
         }
         if (mb_strlen($password) < 12) {
             throw new InvalidArgumentException('a senha precisa de pelo menos 12 caracteres.');
+        }
+        if (strlen($password) > 72) {
+            throw new InvalidArgumentException('a senha passa de 72 bytes e seria cortada pelo bcrypt.');
         }
         if (UserIndex::whereKey($email)->exists()) {
             throw new InvalidArgumentException('este e-mail já pertence a outra matriz.');

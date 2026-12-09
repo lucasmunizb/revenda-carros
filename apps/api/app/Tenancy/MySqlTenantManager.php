@@ -7,6 +7,10 @@ use Stancl\Tenancy\TenantDatabaseManagers\PermissionControlledMySQLDatabaseManag
 
 class MySqlTenantManager extends PermissionControlledMySQLDatabaseManager
 {
+    // A matriz só acessa dados: sem DELETE (expurgo é de outro usuário) e sem mexer em estrutura.
+    /** @var list<string> */
+    public static $grants = ['SELECT', 'INSERT', 'UPDATE'];
+
     // No GRANT, `_` e `%` são curingas: sem escape o MySQL recusa a concessão (e ela valeria para outros nomes).
     public function createUser(DatabaseConfig $databaseConfig): bool
     {

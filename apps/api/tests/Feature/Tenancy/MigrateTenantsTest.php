@@ -2,6 +2,7 @@
 
 use App\Actions\Tenants\MigrateTenants;
 use App\Models\TenantMigrationRun;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\CleansTenants;
 
 uses(CleansTenants::class);
@@ -61,6 +62,26 @@ test('--so-falhas repete só quem não passou', function () {
 
     expect(TenantMigrationRun::where('tenant_id', 'aaa')->count())->toBe(1);
 });
+
+test('não roda duas vezes ao mesmo tempo', function () {
+    createTenant('aaa');
+    DB::select("SELECT GET_LOCK('tenants:migrar:testing', 0)");
+
+    $this->artisan('tenants:migrar')->expectsOutputToContain('já está rodando')->assertFailed();
+
+    expect(TenantMigrationRun::count())->toBe(0);
+});
+
+test('recusa --max-falhas menor que 1', function () {
+    $this->artisan('tenants:migrar', ['--max-falhas' => 0])->expectsOutputToContain('max-falhas')->assertFailed();
+});
+
+test('valor que o MySQL repete no erro não é gravado', function (string $message, string $safe) {
+    expect(MigrateTenants::safeError($message))->toBe($safe);
+})->with([
+    ["Incorrect string value: 'Jo\\xF0' for column 'name'", "Incorrect string value: '***' for column 'name'"],
+    ["Truncated incorrect INTEGER value: '11 99999-0000'", "Truncated incorrect INTEGER value: '***'"],
+]);
 
 test('dado pessoal de erro de chave duplicada não é gravado', function () {
     expect(MigrateTenants::safeError("1062 Duplicate entry 'maria@x.com' for key 'users.email'"))

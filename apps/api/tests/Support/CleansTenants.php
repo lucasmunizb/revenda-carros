@@ -25,8 +25,8 @@ trait CleansTenants
     {
         tenancy()->end();
 
-        $schemas = DB::select("SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE 'testing\\_tenant\\_%'");
-        $users = DB::select("SELECT User AS name FROM mysql.user WHERE User LIKE 'x\\_%'");
+        $schemas = DB::connection('migrator')->select("SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE 'testing\\_tenant\\_%'");
+        $users = DB::connection('migrator')->select("SELECT User AS name FROM mysql.user WHERE User LIKE 'x\\_%'");
 
         foreach ($schemas as $schema) {
             $tenant = new Tenant(['tenancy_db_name' => $schema->name, 'tenancy_db_username' => 'x_sem_usuario']);

@@ -46,5 +46,5 @@ function brokenMigrations(): void
 
 function schemaExists(string $slug): bool
 {
-    return DB::select('SELECT 1 FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', ["testing_tenant_{$slug}"]) !== [];
+    return DB::connection('migrator')->select('SELECT 1 FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', ["testing_tenant_{$slug}"]) !== [];
 }

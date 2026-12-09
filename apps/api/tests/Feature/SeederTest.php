@@ -40,12 +40,14 @@ test('o seed cria um login conhecido e usuários suficientes para listar', funct
         ->and(User::count())->toBeGreaterThanOrEqual(20);
 });
 
-test('o seed se recusa a rodar em produção', function () {
-    app()->detectEnvironment(fn () => 'production');
+test('o seed só roda em local e testing', function (string $env) {
+    app()->detectEnvironment(fn () => $env);
 
-    expect(fn () => app()->call([app(DatabaseSeeder::class), 'run']))->toThrow(RuntimeException::class);
-    expect(User::count())->toBe(0);
-
-    // senão a limpeza dos testes pede confirmação de produção
-    app()->detectEnvironment(fn () => 'testing');
-});
+    try {
+        expect(fn () => app()->call([app(DatabaseSeeder::class), 'run']))->toThrow(RuntimeException::class);
+        expect(User::count())->toBe(0);
+    } finally {
+        // senão a limpeza dos testes pede confirmação de produção
+        app()->detectEnvironment(fn () => 'testing');
+    }
+})->with(['production', 'staging']);

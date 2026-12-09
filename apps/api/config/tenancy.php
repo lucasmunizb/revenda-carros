@@ -58,7 +58,7 @@ return [
          * Connection used as a "template" for the dynamically created tenant database connection.
          * Note: don't name your template connection tenant. That name is reserved by package.
          */
-        'template_tenant_connection' => null,
+        'template_tenant_connection' => 'migrator',
 
         /**
          * Tenant database names are created like this:
@@ -76,11 +76,6 @@ return [
             'mysql' => MySqlTenantManager::class,
             'mariadb' => MySQLDatabaseManager::class,
             'pgsql' => PostgreSQLDatabaseManager::class,
-
-        /**
-         * Use this database manager for MySQL to have a DB user created for each tenant database.
-         * You can customize the grants given to these users by changing the $grants property.
-         */
 
         /**
          * Disable the pgsql manager above, and enable the one below if you

@@ -52,6 +52,9 @@ services:
     working_dir: /app
     volumes: ["./apps/api:/app"]
     command: php artisan serve --host=0.0.0.0 --port=8000
+    environment:   # só local: usuário de manutenção (migrations, tenant:create)
+      DB_MIGRATOR_USERNAME: migrator
+      DB_MIGRATOR_PASSWORD: migrator
     ports: ["8000:8000"]
     depends_on:
       mysql: { condition: service_healthy }

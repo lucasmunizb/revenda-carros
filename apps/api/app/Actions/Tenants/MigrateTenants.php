@@ -6,7 +6,7 @@ use App\Models\Tenant;
 use App\Models\TenantMigrationRun;
 use Closure;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Throwable;
@@ -16,11 +16,37 @@ use Throwable;
  */
 final class MigrateTenants
 {
+    public function __construct(private readonly MigrateTenantSchema $migrateSchema) {}
+
     /**
      * @param  Closure(TenantMigrationRun): void|null  $report
      * @return Collection<int, TenantMigrationRun>
      */
     public function handle(?string $canary = null, int $maxFailures = 3, bool $onlyFailed = false, ?Closure $report = null): Collection
+    {
+        if ($maxFailures < 1) {
+            throw new InvalidArgumentException('--max-falhas precisa ser 1 ou mais.');
+        }
+
+        // Dois deploys sobrepostos migrariam a mesma matriz ao mesmo tempo. O lock cai junto com a conexão.
+        $database = DB::connection('migrator');
+        $lock = 'tenants:migrar:'.$database->getDatabaseName();
+        if ((int) $database->scalar('SELECT GET_LOCK(?, 0)', [$lock]) !== 1) {
+            throw new InvalidArgumentException('o tenants:migrar já está rodando.');
+        }
+
+        try {
+            return $this->migrateAll($canary, $maxFailures, $onlyFailed, $report);
+        } finally {
+            $database->scalar('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+    }
+
+    /**
+     * @param  Closure(TenantMigrationRun): void|null  $report
+     * @return Collection<int, TenantMigrationRun>
+     */
+    private function migrateAll(?string $canary, int $maxFailures, bool $onlyFailed, ?Closure $report): Collection
     {
         $ids = Tenant::query()->orderBy('id')->pluck('id');
 
@@ -58,11 +84,11 @@ final class MigrateTenants
     }
 
     /**
-     * Mensagem do MySQL sem o valor duplicado, que costuma ser dado pessoal.
+     * Mensagem do MySQL sem o valor que ela repete, que costuma ser dado pessoal. Nomes de tabela e coluna ficam.
      */
     public static function safeError(string $message): string
     {
-        return Str::limit((string) preg_replace("/Duplicate entry '.*' for/s", "Duplicate entry '***' for", $message), 1000);
+        return Str::limit((string) preg_replace("/(Duplicate entry |value: )'.*?'(?= for |$)/s", "$1'***'", $message), 1000);
     }
 
     /**
@@ -74,12 +100,10 @@ final class MigrateTenants
         $elapsed = fn (): int => (int) ((hrtime(true) - $start) / 1_000_000);
 
         try {
-            Artisan::call('tenants:migrate', ['--tenants' => [$id]]);
+            $this->migrateSchema->handle(Tenant::findOrFail($id));
 
             return ['status' => 'ok', 'duration_ms' => $elapsed()];
         } catch (Throwable $e) {
-            tenancy()->end();
-
             return [
                 'status' => 'falhou',
                 'duration_ms' => $elapsed(),
@@ -87,24 +111,15 @@ final class MigrateTenants
                 // a causa (PDO) não traz o SQL com os valores, a QueryException traz
                 'error' => self::safeError(($e->getPrevious() ?? $e)->getMessage()),
             ];
-        } finally {
-            tenancy()->end();
         }
     }
 
-    // A que quebrou é a primeira ainda não registrada. Null se nem conectar der.
+    // Null se nem conectar no schema der.
     private function firstPending(string $id): ?string
     {
         try {
-            return Tenant::findOrFail($id)->run(function () {
-                $migrator = app('migrator');
-                $files = $migrator->getMigrationFiles(config('tenancy.migration_parameters.--path'));
-
-                return array_values(array_diff(array_keys($files), $migrator->getRepository()->getRan()))[0] ?? null;
-            });
+            return $this->migrateSchema->firstPending(Tenant::findOrFail($id));
         } catch (Throwable) {
-            tenancy()->end();
-
             return null;
         }
     }

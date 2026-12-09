@@ -38,7 +38,7 @@ migrate:
 	@$(STEP) "migrate [1/3] permissões do MySQL de dev"
 	@$(MYSQL) < infra/mysql/init.sql || { $(FAIL) "não consegui aplicar infra/mysql/init.sql"; exit 1; }
 	@$(STEP) "migrate [2/3] CENTRAL"
-	@docker compose --progress quiet run --rm api sh -c 'php artisan migrate --force && echo && php artisan migrate:status' \
+	@docker compose --progress quiet run --rm api sh -c 'php artisan migrate --database=migrator --force && echo && php artisan migrate:status --database=migrator' \
 		|| { $(FAIL) "CENTRAL falhou — erro acima"; exit 1; }
 	@$(STEP) "migrate [3/3] MATRIZES"
 	@docker compose --progress quiet run --rm api php artisan tenants:migrar \
@@ -58,7 +58,7 @@ export TESTE_APP_KEY := base64:$(shell head -c32 /dev/urandom | base64)
 OVERLAY := -f docker-compose.yml -f compose.teste.yml
 TESTE   := TESTE_PORT=8091 docker compose -p revenda-teste $(OVERLAY)
 CI      := docker compose -p revenda-ci $(OVERLAY)
-SEED    := php artisan migrate --seed --force
+SEED    := sh -c 'php artisan migrate --database=migrator --force && php artisan db:seed --force'
 
 ## Sobe o ambiente de teste do zero, migrado e populado (precisa de `make up` ao menos uma vez antes, p/ dependências)
 teste:

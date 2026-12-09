@@ -15,8 +15,9 @@ class DatabaseSeeder extends Seeder
     // Sem WithoutModelEvents: é o evento do model que cria o schema da matriz.
     public function run(CreateTenant $createTenant): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Seed de teste não roda em produção.');
+        // Senhas conhecidas: nunca em staging ou produção.
+        if (! app()->environment('local', 'testing')) {
+            throw new RuntimeException('Seed de teste só roda em local e testing.');
         }
 
         User::factory()->create(['name' => 'Admin Teste', 'email' => 'admin@teste.local']);
