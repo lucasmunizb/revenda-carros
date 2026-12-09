@@ -102,7 +102,7 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 4 de 6 feitas)   Atualizado: 
 - dependabot: conferir se detecta api.Dockerfile e stack.yml (doc não diz)
 - fora do CI até a entrega de CD (sem servidor): push GHCR, preview, deploy staging + smoke, porteiro de carga, dry-run de migration (sem migration de tenant ainda), qualidade/Sonar
 - npm audit: 7 moderadas no web (porteiro barra só high+)
-- pendência do usuário: proteger `main` no GitHub (PR + checks obrigatórios, sem push direto); ADR 0004 → Accepted quando o CI passar
+- `main` protegida por ruleset (PR, checks obrigatórios e atualizados, histórico linear, sem force push), conferido pela API pública em 2026-12-09; ADR 0004 Accepted
 
 ## Entrega 4 (CD) — 2026-12-09, branch infra/cd-staging
 - job `publicar` (push na main → GHCR por SHA); scripts/deploy/{deploy,remote,test}.sh (`make test-deploy`, dentro de ci-borda); docs/runbooks/deploy.md
