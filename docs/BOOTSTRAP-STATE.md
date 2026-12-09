@@ -26,6 +26,7 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 
 - plano APROVADO 2026-12-08: mesma origem mantida (serve p/ prod); anti-bot honeypot→Turnstile→captcha conforme gatilho; fotos só via Storage::disk('media') (local no MVP, S3-compatível BR em prod)
 - FRONTEND ADIADO (decisão do usuário 2026-12-08): nada de tokens, componentes ui-*, catálogo /_ui ou axe agora; a tentativa da Tarefa 3 foi descartada. Não retomar front sem pedido explícito
 - execução: inline (sem subagentes); REGRA DO USUÁRIO: toda ferramenta via Docker, nunca instalar nada no host (inclui Node/npm, Playwright, k6)
+- DEPLOY (decisão do usuário 2026-12-08): MANUAL por SSH, como no ~/server-stream (ver infra/k8s/x-deploy.sh lá); nenhuma credencial de servidor no GitHub; só o usuário faz deploy (outras pessoas entrarão no projeto); imagens no GHCR; chaves precisam ser recuperáveis se o PC morrer
 
 ## Criado nesta fase
 - docs/BOOTSTRAP-STATE.md
