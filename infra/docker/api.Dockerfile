@@ -29,7 +29,11 @@ COPY --from=composer:2@sha256:faffbcaa22e8687143d4d26d474105f78a9ab13cd2835e3292
 RUN apk add --no-cache unzip
 WORKDIR /app
 COPY apps/api/composer.json apps/api/composer.lock ./
-RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
+# 3 tentativas: o dist vem do api.github.com, que devolve 504 esporádico (visto no CI em 2026-12-09)
+RUN for i in 1 2 3; do \
+      composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader && exit 0; \
+      sleep 5; \
+    done; exit 1
 COPY apps/api/ ./
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
 
