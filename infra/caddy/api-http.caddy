@@ -1,0 +1,4 @@
+# Só dev: a API roda em `php artisan serve`.
+(api) {
+	reverse_proxy {$API_UPSTREAM:api:8000}
+}

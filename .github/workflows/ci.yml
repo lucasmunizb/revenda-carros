@@ -1,0 +1,86 @@
+# Porteiros do CI. Cada job chama um alvo do Makefile (`make ci` roda o mesmo localmente).
+# Conferido 2026-12-08: docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax;
+# actions/checkout v7.0.1 por git ls-remote.
+# Push de imagem, deploy em staging, preview e porteiro de carga: entrega de CD (não há servidor).
+# shortcut: sem cache de vendor/node_modules/camadas; ligar quando o pipeline passar de 10 min.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'   # semanal: pega apk upgrade e CVE nova sem depender de commit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  seguranca:
+    name: segredos e SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: make ci-seguranca
+
+  exige-teste:
+    name: PR com código traz teste
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - env:
+          BASE: ${{ github.base_ref }}
+        run: git diff --name-only --diff-filter=AMR "origin/$BASE...HEAD" | sh scripts/ci/exige-teste.sh
+
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make ci-api
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make ci-web
+
+  borda:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make ci-borda
+
+  imagens:
+    name: imagens de produção (build + Trivy)
+    needs: [seguranca, api, borda]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make ci-imagens
+
+  e2e:
+    name: E2E 375/1280
+    needs: [api, web, borda]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make ci-e2e

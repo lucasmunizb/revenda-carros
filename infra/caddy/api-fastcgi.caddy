@@ -1,0 +1,11 @@
+# Forma expandida do php_fastcgi, sem try_files: o Caddy não tem cópia do código,
+# tudo vai para o front controller do Laravel (a API não serve arquivo estático).
+(api) {
+	rewrite * /index.php?{query}
+	reverse_proxy {$API_UPSTREAM:api:9000} {
+		transport fastcgi {
+			root /app/public
+			split .php
+		}
+	}
+}

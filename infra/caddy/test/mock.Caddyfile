@@ -1,0 +1,11 @@
+:3001 {
+	respond "vitrine uri={uri} tenant=[{header.X-Tenant-Host}]"
+}
+
+:3002 {
+	respond "painel uri={uri} tenant=[{header.X-Tenant-Host}]"
+}
+
+:3003 {
+	respond "reverb uri={uri} tenant=[{header.X-Tenant-Host}]"
+}

@@ -1,0 +1,19 @@
+# Allowlist: só o que a imagem da API usa.
+*
+!apps/api/
+!infra/docker/api-entrypoint.sh
+!infra/docker/api-healthcheck.sh
+apps/api/.env
+apps/api/.env.*
+apps/api/vendor/
+apps/api/node_modules/
+apps/api/tests/
+apps/api/storage/logs/*.log
+apps/api/storage/framework/*/*
+!apps/api/storage/framework/*/.gitignore
+apps/api/bootstrap/cache/*.php
+apps/api/.phpunit*
+apps/api/phpunit.xml
+apps/api/phpstan.neon
+apps/api/CLAUDE.md
+apps/api/AGENTS.md

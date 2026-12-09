@@ -40,6 +40,15 @@ it('refuses X and X_FILE set together', function () {
     DockerSecrets::load();
 })->throws(RuntimeException::class, 'T_SECRET and T_SECRET_FILE');
 
+it('can run again in the same process (artisan config:cache re-reads bootstrap/app.php)', function () {
+    putenv('T_SECRET_FILE='.secretFile($this->dir, 's3cr3t'));
+
+    DockerSecrets::load();
+    DockerSecrets::load();
+
+    expect(getenv('T_SECRET'))->toBe('s3cr3t');
+});
+
 it('fails when the secret file is missing, without leaking anything but the path', function () {
     putenv('T_SECRET_FILE=/run/secrets/nao-existe');
 

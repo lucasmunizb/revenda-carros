@@ -1,0 +1,10 @@
+# Conferido 2026-12-08 (version, directory, cooldown): docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Conferir contra a doc: schedule, e quais arquivos docker/docker-compose detectam (api.Dockerfile? stack.yml?
+# infra/caddy/test/compose.yml fica fora). Ver no GitHub, em Insights > Dependency graph > Dependabot.
+version: 2
+updates:
+  - { package-ecosystem: composer, directory: /apps/api, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
+  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
+  - { package-ecosystem: docker, directory: /infra/docker, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
+  - { package-ecosystem: docker-compose, directory: /, schedule: { interval: weekly }, cooldown: { default-days: 7 } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, cooldown: { default-days: 7 } }

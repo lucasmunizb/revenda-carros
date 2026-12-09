@@ -15,19 +15,22 @@ Decisões: `docs/adr/`. Padrão de código (Actions, sem Repository, N+1 quebra 
 | migrations (central + tenant padrão) | `make migrate` |
 | testes API | `docker compose run --rm api composer test` |
 | lint / tipos API | `docker compose run --rm api composer lint` · `composer analyse` |
+| CI completo, local (banco isolado) | `make ci` |
+| ambiente de teste populado (8091) | `make teste` (derrubar: `make teste-down`) |
+| testes da borda (Caddy) | `make test-caddy` |
 | testes web | `docker compose run --rm web npm test` |
 | lint / tipos web | `docker compose run --rm web npm run lint` · `npm run typecheck` |
 | E2E | `docker compose --profile tools run --rm e2e` |
 | carga (k6 smoke) | `docker compose --profile tools run --rm k6` |
 | deploy:staging | ainda não existe (Fase 5 do bootstrap) |
 
-Portas locais: API 8000 (`/health`), vitrine 4200, painel 4300.
+Portas locais: API 8000 (`/health`), vitrine 4200, painel 4300, borda 8090 (`painel.localhost` / `<loja>.localhost`).
 
 ## Layout
 ```
 apps/api/        Laravel (database/migrations = central, database/migrations/tenant = por matriz)
 apps/web/        Angular: projects/vitrine, projects/painel, projects/ui, projects/api-client; e2e/
-infra/           Dockerfiles e init do MySQL
+infra/           Dockerfiles, Caddy (borda) e init do MySQL
 scripts/load/    k6
 docs/            adr/, superpowers/specs|plans, SCALE.md, EXAMPLE-TDD.md, BOOTSTRAP-STATE.md
 .claude/         hooks, rules, skills (nova-feature, revisar-pr, migration), agents (revisor, seguranca)

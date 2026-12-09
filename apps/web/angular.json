@@ -74,7 +74,8 @@
           "options": {
             "allowedHosts": [
               "localhost",
-              "vitrine"
+              "vitrine",
+              ".localhost"
             ]
           }
         },

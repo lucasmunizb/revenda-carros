@@ -1,0 +1,111 @@
+# Swarm (staging e prod). Deploy só pela esteira de CI.
+# Conferido 2026-12-08: docs.docker.com/reference/compose-file/{deploy,workload-spec#ports}.
+# Validar: REGISTRY=x GIT_SHA=y PAINEL_HOST=z docker compose -f stack.yml config -q
+# Secrets criados uma vez no manager: app_key, db_password, mysql_root_password.
+# Ainda não há vitrine, painel nem reverb (sem imagem de produção): a borda responde 502 neles.
+# Migrations: passo da esteira, antes do rolling (nunca no entrypoint).
+
+x-app: &app
+  image: ${REGISTRY:?}/api:${GIT_SHA:?}
+  environment:
+    APP_KEY_FILE: /run/secrets/app_key
+    DB_PASSWORD_FILE: /run/secrets/db_password
+    APP_URL: https://${PAINEL_HOST:?}
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_DATABASE: app
+    DB_USERNAME: app
+    REDIS_HOST: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+  secrets: [app_key, db_password]
+  networks: [web, data]
+
+x-rolling: &rolling
+  update_config: { parallelism: 1, delay: 10s, order: start-first, failure_action: rollback, monitor: 30s, max_failure_ratio: 0 }
+  rollback_config: { parallelism: 1, order: start-first }
+
+# Estado em volume ou porta do host: dois ao mesmo tempo não pode.
+x-single: &single
+  replicas: 1
+  update_config: { order: stop-first, failure_action: rollback, monitor: 30s }
+  rollback_config: { order: stop-first }
+
+services:
+  caddy:
+    image: ${REGISTRY:?}/caddy:${GIT_SHA:?}
+    environment:
+      PAINEL_HOST: ${PAINEL_HOST:?}
+    ports:
+      # mode host: pela ingress o IP do cliente se perde (rate limit e confiança no X-Tenant-Host dependem dele).
+      # 8081 (interna) nunca é publicada. 443 entra com o TLS (Tarefa 15).
+      - { target: 80, published: 80, mode: host }
+    networks: [web]
+    # shortcut: alguns segundos fora a cada troca do Caddy; com 2+ nós, mode: global atrás de um balanceador.
+    deploy: *single
+
+  api:
+    <<: *app
+    deploy:
+      <<: *rolling
+      replicas: 2
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    stop_grace_period: 90s
+    healthcheck:
+      test: ["CMD", "grep", "-q", "queue:work", "/proc/1/cmdline"]
+    deploy:
+      <<: *rolling
+      replicas: 1
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD", "grep", "-q", "schedule:work", "/proc/1/cmdline"]
+    deploy: *single
+
+  mysql:
+    image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    environment:
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    secrets: [db_password, mysql_root_password]
+    volumes: ["mysql-data:/var/lib/mysql"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      retries: 5
+      start_period: 60s
+    deploy: *single
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis-data:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    deploy: *single
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  mysql-data:
+  redis-data:
+
+secrets:
+  app_key: { external: true }
+  db_password: { external: true }
+  mysql_root_password: { external: true }

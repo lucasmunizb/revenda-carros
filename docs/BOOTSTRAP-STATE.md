@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2026-12-08
+Fase concluída: 4   Em andamento: 5 (entregas 1 a 3 de 6 feitas)   Atualizado: 2026-12-08
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -69,7 +69,30 @@ Fase concluída: 4   Próxima: 5 (infra, CI/CD — skill devops)   Atualizado: 2
 ## Verificado na doc
 - hooks, permissions, rules (paths), agents, skills: code.claude.com/docs/en/{hooks,permissions,memory,sub-agents,skills} em 2026-12-08
 
+## Notas da Fase 5
+- branch: infra/imagem-prod
+- ENTREGA 1 (imagem prod) FEITA 2026-12-08: infra/docker/api.Dockerfile (+ .dockerignore allowlist, api-entrypoint.sh, api-healthcheck.sh). **php:8.4-fpm-alpine** pinado por digest + `apk upgrade`, fpm :9000 como www-data, código só leitura, HEALTHCHECK = cgi-fcgi chamando /health (exige status ok). Entrypoint faz config/route/view:cache no start. Mesma imagem para queue/scheduler (command trocado; no stack, sobrescrever o healthcheck deles). 199 MB. Testado: healthy com DB_PASSWORD_FILE, unhealthy com Redis quebrado, fila (job DONE, SIGTERM exit 0), scheduler
+- DECISÃO DO USUÁRIO 2026-12-08: FrankenPHP DESCARTADO (Go dentro da API; go-jose v3 com HIGH sem correção). API = php-fpm puro; o Caddy de borda fala FastCGI direto com ele (sem nginx). Caddy fica na borda pelo on-demand TLS por domínio de matriz (nginx não tem nativo); rate limit de login no Laravel, cache da vitrine no Redis
+- infra/caddy/Caddyfile (entrega 1: só API): forma expandida do php_fastcgi SEM try_files (Caddy não tem o código): `rewrite * /index.php?{query}` + `transport fastcgi { root /app/public; split .php }`. Testado com caddy:2.11.9-alpine: /health 200, /api/x 404 do Laravel (REQUEST_URI original chega), / 404 do Caddy
+- VULNERABILIDADES: Trivy na imagem da API = ZERO em todas as severidades (SO + composer). CI: Trivy `--ignore-unfixed --severity HIGH,CRITICAL` barra; Dependabot (docker) semanal; rebuild periódico pega apk upgrade. caddy:2-alpine oficial tem achados (7 HIGH com correção + binário Go) → entrega 2 faz imagem própria com apk upgrade e entra no mesmo porteiro
+- bug corrigido com teste: DockerSecrets::load() rodava 2× no config:cache e derrubava o boot; agora idempotente
+- trusted proxies: com FastCGI o Caddy manda o IP real em REMOTE_ADDR (não precisa de X-Forwarded no Laravel); só volta a importar se houver Cloudflare na frente do Caddy (aí `trusted_proxies` no Caddy)
+- pm.max_children = 5 (padrão da imagem): ajustar pelo k6 em staging
+
+- ENTREGA 2 (borda Caddy) FEITA 2026-12-08: infra/docker/caddy.Dockerfile (binário recompilado com x/net 0.62.0, CVE-2026-78661; Trivy HIGH/CRITICAL = 0; não-root), infra/caddy/ (Caddyfile + api-{fastcgi,http}.caddy), `make test-caddy`, stack.yml (serviços testados via compose com as imagens de prod: todos healthy, /health 200, migrate ok; comportamento de Swarm (rolling, rollback, mode host, secrets external) ainda não testado). Borda de dev coberta por apps/web/e2e/borda.spec.ts. Dev: borda em :8090 (8080 é da Evolution API do usuário)
+- :8081 = porta interna do Caddy (SSR e tls-ask; php-fpm não fala HTTP). Nunca publicar
+- pendências da borda: imagens de prod de vitrine/painel e serviço reverb (502 até lá); TLS (Tarefa 15; sem HTTPS o cookie Secure não funciona em staging); CSP por app; `security.allowedHosts` do build da vitrine vazio (domínios de matriz são dinâmicos: resolver na imagem da vitrine); senha no Redis (hoje só rede internal); usuário `app` precisa de permissão de criar schema/usuário em prod (Tarefa 4)
+- CI deve rodar `make test-caddy` e Trivy nas duas imagens (api, caddy)
+
+- ENTREGA 3 (CI) FEITA 2026-12-08: .github/workflows/ci.yml (gitleaks, semgrep p/default, API, web, borda, Trivy api+caddy, E2E) + dependabot.yml (cooldown 7d). Passos rodados localmente e actionlint ok; AINDA NÃO rodou no GitHub; jobs api, web, borda e e2e passaram em simulação local (cópia limpa, UID 1001, MySQL novo)
+- `make ci` / `make ci-*` (o ci.yml chama os mesmos alvos) e `make teste` (:8091, admin@teste.local/password); overlay compose.teste.yml, MySQL em tmpfs
+- porteiro `exige-teste` (scripts/ci/exige-teste.sh, heurística por arquivo); imagens do compose de dev e php-dev pinadas por digest
+- dependabot: conferir se detecta api.Dockerfile e stack.yml (doc não diz)
+- fora do CI até a entrega de CD (sem servidor): push GHCR, preview, deploy staging + smoke, porteiro de carga, dry-run de migration (sem migration de tenant ainda), qualidade/Sonar
+- npm audit: 7 moderadas no web (porteiro barra só high+)
+- pendência do usuário: proteger `main` no GitHub (PR + checks obrigatórios, sem push direto); ADR 0004 → Accepted quando o CI passar
+
 ## Próximo passo exato
-- Fase 4 CONCLUÍDA 2026-12-08. Próxima: Fase 5 — carregar só a skill devops e entregar este arquivo a ela. Ordem: imagem prod (Dockerfile multi-stage + HEALTHCHECK /health) → Caddy base → CI (.github/workflows/ci.yml com porteiros) → CD staging → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
+- Conferir a 1ª execução do CI no GitHub e corrigir o que falhar. Depois entrega 4: CD staging (push GHCR só em main) → observabilidade → servidor. No fim, gerar .claude/skills/deploy, .claude/skills/incidente e docs/runbooks/
 - Tarefas 4–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
