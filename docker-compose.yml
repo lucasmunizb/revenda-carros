@@ -1,6 +1,6 @@
 # Dev local. Staging/prod: stack.yml (Fase 5).
 x-node: &node
-  image: node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f   # Angular 22 exige Node ^22.22.3 || ^24.15 || ^26 (angular.dev/reference/versions, 2026-12-08)
+  image: node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c   # Angular 22 exige Node ^22.22.3 || ^24.15 || ^26 (angular.dev/reference/versions, 2026-12-08)
   user: "${UID:-1000}:${GID:-1000}"
   working_dir: /app
   volumes: ["./apps/web:/app"]
