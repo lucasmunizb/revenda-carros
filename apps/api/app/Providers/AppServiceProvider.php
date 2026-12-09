@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        self::configureModels($this->app->isProduction());
+    }
+
+    /**
+     * N+1 e atributo inexistente quebram o teste; em produção o N+1 vira log, não erro 500 (ADR 0004).
+     */
+    public static function configureModels(bool $production): void
+    {
+        Model::shouldBeStrict(! $production);
+
+        if ($production) {
+            Model::preventLazyLoading();
+            Model::handleLazyLoadingViolationUsing(
+                fn (Model $model, string $relation) => Log::warning('lazy loading', ['model' => $model::class, 'relation' => $relation])
+            );
+        } else {
+            Model::handleLazyLoadingViolationUsing(null);
+        }
     }
 }

@@ -1,4 +1,4 @@
-# Conferido 2026-12-08: README larastan/larastan 3.x. Nível 6 conforme o plano.
+# Conferido 2026-12-08: README larastan/larastan 3.x. Nível 8 pelo ADR 0004.
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
@@ -6,4 +6,4 @@ includes:
 parameters:
     paths:
         - app/
-    level: 6
+    level: 8
