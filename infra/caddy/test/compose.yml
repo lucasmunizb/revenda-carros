@@ -1,0 +1,22 @@
+# Teste da borda: make test-caddy. Upstreams falsos que devolvem o que receberam.
+name: caddy-test
+services:
+  caddy:
+    build: { context: .., dockerfile: ../docker/caddy.Dockerfile }
+    environment:
+      PAINEL_HOST: painel.test
+      VITRINE_UPSTREAM: mock:3001
+      PAINEL_UPSTREAM: mock:3002
+      REVERB_UPSTREAM: mock:3003
+    depends_on: [api, mock]
+  api:   # FastCGI, como o php-fpm de produção
+    image: php:8.4-fpm-alpine@sha256:ac0640d15ef5955c61ad141e84707fc1a806770a42547407f56e6257eebe817e
+    volumes: ["./index.php:/app/public/index.php:ro"]
+  mock:  # vitrine, painel e reverb
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes: ["./mock.Caddyfile:/etc/caddy/Caddyfile:ro"]
+  tests:
+    image: curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+    volumes: ["./test.sh:/test.sh:ro"]
+    entrypoint: ["sh", "/test.sh"]
+    depends_on: [caddy]

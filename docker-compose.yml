@@ -56,6 +56,17 @@ services:
       mysql: { condition: service_healthy }
       redis: { condition: service_healthy }
 
+  # Borda como em produção: http://painel.localhost:8090 e http://<loja>.localhost:8090
+  caddy:
+    build: { context: infra/caddy, dockerfile: ../docker/caddy.Dockerfile }
+    volumes: ["./infra/caddy:/etc/caddy:ro"]
+    environment:
+      API_TRANSPORT: http
+      PAINEL_UPSTREAM: painel:4300
+      VITRINE_UPSTREAM: vitrine:4200
+    ports: ["8090:80"]   # 8080 costuma estar ocupada
+    depends_on: [api, vitrine, painel]
+
   mysql:
     image: mysql:8.4
     environment:

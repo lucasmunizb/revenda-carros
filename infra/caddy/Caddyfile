@@ -1,22 +1,69 @@
-# Caddy de borda. Imagem: caddy:2.11 alpine pinada por digest (stack.yml / compose).
-# Conferido 2026-12-08: caddyserver.com/docs/caddyfile/directives/{php_fastcgi,reverse_proxy}.
-# Entrega 1: só a API. Entrega 2: vitrine/painel por host, X-Tenant-Host, cabeçalhos de segurança.
-# Tarefa 15: on-demand TLS por domínio de matriz (ask na API).
+# Caddy de borda. Imagem: infra/docker/caddy.Dockerfile. Teste: make test-caddy.
+# Conferido 2026-12-08: caddyserver.com/docs (env no Caddyfile, import, request_header, header, matchers, fastcgi).
+# :80 = público. :8081 = rede interna (SSR da vitrine e tls-ask), NUNCA publicar.
+# Tarefa 15: on-demand TLS por domínio de matriz (ask http://localhost:8081/internal/tls-ask), /media, CSP por app.
+
+# (api): como falar com o Laravel. fastcgi = php-fpm (staging/prod); http = artisan serve (dev).
+import api-{$API_TRANSPORT:fastcgi}.caddy
 
 :80 {
-	@api path /api/* /health /broadcasting/auth
-	handle @api {
-		# Forma expandida do php_fastcgi, sem try_files: o Caddy não tem cópia do código,
-		# tudo vai para o front controller do Laravel (a API não serve arquivo estático).
-		rewrite * /index.php?{query}
-		reverse_proxy {$API_FASTCGI:api:9000} {
-			transport fastcgi {
-				root /app/public
-				split .php
-			}
+	# De fora ninguém escolhe o tenant. Grafias com "_" (mesma HTTP_X_TENANT_HOST no PHP) o transporte
+	# FastCGI já descarta; o teste manda todas para pegar mudança disso.
+	request_header -X-Tenant-Host
+
+	header {
+		>Strict-Transport-Security "max-age=31536000"
+		>X-Content-Type-Options nosniff
+		>X-Frame-Options DENY
+		>Referrer-Policy strict-origin-when-cross-origin
+		>Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		>Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		-Server
+		-X-Powered-By
+	}
+
+	# Sem PAINEL_HOST certo, o painel cai nas regras de matriz (falha fechado).
+	@painel host {$PAINEL_HOST:painel.localhost}
+	handle @painel {
+		@api path /api/* /sanctum/* /broadcasting/auth /health
+		handle @api {
+			import api
+		}
+		handle /app/* {
+			reverse_proxy {$REVERB_UPSTREAM:reverb:8080}
+		}
+		handle /internal/* {
+			respond 404
+		}
+		handle {
+			reverse_proxy {$PAINEL_UPSTREAM:painel:80}
 		}
 	}
 
+	# Qualquer outro host é vitrine de matriz: da API só o que é público.
+	handle {
+		@publica path /api/v1/vitrine/* /health
+		handle @publica {
+			import api
+		}
+		handle /app/* {
+			reverse_proxy {$REVERB_UPSTREAM:reverb:8080}
+		}
+		@privada path /api/* /sanctum/* /broadcasting/* /internal/*
+		handle @privada {
+			respond 404
+		}
+		handle {
+			reverse_proxy {$VITRINE_UPSTREAM:vitrine:4000}
+		}
+	}
+}
+
+:8081 {
+	@interna path /api/v1/vitrine/* /internal/*
+	handle @interna {
+		import api
+	}
 	handle {
 		respond 404
 	}

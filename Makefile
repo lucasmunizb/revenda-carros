@@ -1,5 +1,5 @@
 # Tudo roda em container; nada é instalado no host.
-.PHONY: up down migrate
+.PHONY: up down migrate test-caddy
 
 TENANT_DB  ?= tenant_padrao
 CENTRAL_DB := $(shell grep -E '^DB_DATABASE=' apps/api/.env 2>/dev/null | cut -d= -f2)
@@ -16,7 +16,7 @@ FAIL = printf '\033[1;31m✘ %s\033[0m\n'
 ## Sobe todos os serviços e roda as migrations
 up:
 	@$(STEP) "[1/3] Subindo serviços e aguardando healthchecks"
-	@$(INFO) "serviços: mysql, redis, api, vitrine, painel"
+	@$(INFO) "serviços: mysql, redis, api, vitrine, painel, caddy"
 	@docker compose up -d --wait --remove-orphans \
 		|| { $(FAIL) "[1/3] serviços não subiram — logs abaixo"; docker compose ps -a; docker compose logs --tail=30; exit 1; }
 	@$(OK) "[1/3] serviços de pé"
@@ -30,6 +30,7 @@ up:
 	@$(INFO) "API      http://localhost:8000/health"
 	@$(INFO) "Vitrine  http://localhost:4200"
 	@$(INFO) "Painel   http://localhost:4300"
+	@$(INFO) "Borda    http://painel.localhost:8090 (painel) · http://loja.localhost:8090 (vitrine)"
 
 ## Derruba todos os serviços (inclusive os do profile tools)
 down:
@@ -54,3 +55,9 @@ migrate:
 	@$(call MIGRATE_IN,-e DB_DATABASE=$(TENANT_DB),--path=database/migrations/tenant) \
 		|| { $(FAIL) "TENANT ($(TENANT_DB)) falhou — erro acima"; exit 1; }
 	@$(OK) "TENANT ($(TENANT_DB)) ok"
+
+## Regras da borda (roteamento, bloqueios, cabeçalhos) contra upstreams falsos
+CADDY_TEST := docker compose -f infra/caddy/test/compose.yml
+test-caddy:
+	@$(CADDY_TEST) build -q caddy
+	@$(CADDY_TEST) run --rm tests; s=$$?; $(CADDY_TEST) down; exit $$s
