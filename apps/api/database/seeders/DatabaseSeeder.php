@@ -2,17 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Tenants\CreateTenant;
+use App\Models\Tenant\Location;
+use App\Models\Tenant\User as TenantUser;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    // Dados de teste (CI e ambiente `make teste`). Tabela nova = factory + linhas aqui (SeederTest cobra).
-    public function run(): void
+    // Único seeder (testes, CI e `make teste`). Tabela nova ganha linhas aqui (SeederTest cobra).
+    // Sem WithoutModelEvents: é o evento do model que cria o schema da matriz.
+    public function run(CreateTenant $createTenant): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('Seed de teste não roda em produção.');
@@ -21,5 +22,14 @@ class DatabaseSeeder extends Seeder
         User::factory()->create(['name' => 'Admin Teste', 'email' => 'admin@teste.local']);
         User::factory(20)->create();
         User::factory(3)->unverified()->create();
+
+        $createTenant->handle('demo', 'Revenda Demo', 'dono@demo.local', 'Dono Demo', 'password-demo')->run(function () {
+            foreach (['manager' => 'Gerente', 'seller' => 'Vendedor'] as $role => $name) {
+                TenantUser::create(['name' => "{$name} Demo", 'email' => "{$role}@demo.local", 'password' => 'password-demo', 'role' => $role]);
+            }
+            foreach (['Centro' => 'Campinas', 'Zona Sul' => 'São Paulo'] as $branch => $city) {
+                Location::create(['type' => 'branch', 'name' => "Filial {$branch}", 'city' => $city, 'state' => 'SP']);
+            }
+        });
     }
 }

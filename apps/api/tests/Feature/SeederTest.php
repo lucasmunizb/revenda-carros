@@ -1,27 +1,34 @@
 <?php
 
+use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\CleansTenants;
 
-uses(RefreshDatabase::class);
+uses(CleansTenants::class);
 
 // Tabelas que o framework preenche em execução: semear criaria job ou sessão de mentira.
-const SEM_SEED = ['migrations', 'password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
+const SEM_SEED = ['migrations', 'password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'tenant_migration_runs'];
 
-// shortcut: cobre só o banco central; estender ao schema do tenant quando existir (Tarefa 4).
-test('o seed preenche todas as tabelas', function () {
-    $this->seed();
-
-    $vazias = collect(Schema::getTables(DB::getDatabaseName()))
+function tabelasVazias(): array
+{
+    return collect(Schema::getTables(DB::getDatabaseName()))
         ->pluck('name')
         ->diff(SEM_SEED)
-        ->filter(fn (string $tabela) => DB::table($tabela)->doesntExist());
+        ->filter(fn (string $tabela) => DB::table($tabela)->doesntExist())
+        ->values()
+        ->all();
+}
 
-    expect($vazias->values()->all())->toBe([]);
+test('o seed preenche todas as tabelas, no central e no schema da matriz demo', function () {
+    $this->seed();
+
+    expect(tabelasVazias())->toBe([]);
+
+    Tenant::findOrFail('demo')->run(fn () => expect(tabelasVazias())->toBe([]));
 });
 
 test('o seed cria um login conhecido e usuários suficientes para listar', function () {
@@ -36,6 +43,9 @@ test('o seed cria um login conhecido e usuários suficientes para listar', funct
 test('o seed se recusa a rodar em produção', function () {
     app()->detectEnvironment(fn () => 'production');
 
-    expect(fn () => app(DatabaseSeeder::class)->run())->toThrow(RuntimeException::class);
+    expect(fn () => app()->call([app(DatabaseSeeder::class), 'run']))->toThrow(RuntimeException::class);
     expect(User::count())->toBe(0);
+
+    // senão a limpeza dos testes pede confirmação de produção
+    app()->detectEnvironment(fn () => 'testing');
 });
