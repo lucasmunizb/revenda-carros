@@ -47,7 +47,7 @@ Multi-tenant: **descartado** banco único com `tenant_id` (decisão do usuário)
 
 ## Arquitetura (decidida)
 - **Backend**: Laravel (versão estável atual) como API REST `/v1`, erros em `problem+json`. `stancl/tenancy` com identificação por domínio (vários domínios por revenda) e banco por tenant, com usuário MySQL próprio. O banco **central** guarda só revendas, domínios, usuários do admin e planos; nenhum dado de cliente final.
-- **Tempo real**: Laravel Reverb + Laravel Echo no Angular. Canal público `tenant.{id}.estoque` (vitrine) e canal privado `tenant.{id}.crm` (painel; autorização no Laravel). O WebSocket só abre no navegador, nunca no render SSR.
+- **Tempo real**: Laravel Reverb + Laravel Echo no Angular. Só canais privados, autorizados no Laravel (revisto em 2026-12-10): `tenant.{id}.estoque` (vitrine, pela matriz do host) e `tenant.{id}.crm` (painel, pela matriz da sessão). O WebSocket só abre no navegador, nunca no render SSR.
 - **Frontend**: Angular (versão estável atual), num workspace com dois apps: `vitrine` (SSR, `@angular/ssr`) e `painel` (SPA). Bibliotecas compartilhadas: tokens/UI e cliente da API.
 - **Banco/cache/fila**: MySQL 8 · Redis (fila, cache, pub/sub do Reverb).
 - **Borda**: Caddy com TLS sob demanda, cujo endpoint `ask` consulta a API ("o domínio está cadastrado?"). Rotas: `painel.*` → SPA, `ws.*` → Reverb, `api.*` → Laravel, qualquer outro host → vitrine SSR.
@@ -99,7 +99,7 @@ Fornecedor ainda não escolhido (o usuário vai validar o custo). Opções: SENA
 - Uma vitrine por matriz (não por filial), com filtro e a filial exibida em cada veículo. Veículos da garagem aparecem na vitrine com o local "consulte disponibilidade".
 - Login por índice `e-mail → matriz` no central, com credenciais no schema da matriz (ver Modelo de domínio).
 - Revenda com domínio próprio: o subdomínio `<slug>.revendacarros.com.br` faz **301** para o domínio próprio (um endereço oficial, sem conteúdo duplicado).
-- A vitrine SSR chama a API pela rede interna do Swarm, repassando o host original num cabeçalho (`X-Tenant-Host`). A API só aceita esse cabeçalho vindo da rede interna; de fora, ele é descartado no Caddy.
+- A vitrine SSR chama a API pela rede interna do Swarm, repassando o host original num cabeçalho (`X-Tenant-Host`). A API só aceita esse cabeçalho junto do segredo do SSR (`X-Ssr-Token`, revisto em 2026-12-10); de fora, os dois são descartados no Caddy.
 - CORS e origens do Reverb: lista dinâmica com os domínios cadastrados da revenda e `painel.*`.
 
 ## Fica a critério de quem constrói

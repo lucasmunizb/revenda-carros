@@ -28,9 +28,9 @@
 - Config de ferramenta (Caddyfile, Reverb, Sanctum, tenancy, Playwright, k6) escrita só depois de conferir a doc oficial; o passo diz o que foi conferido.
 
 ## Decisões deste plano (desvios ou detalhes da spec — o usuário pode corrigir)
-1. **Mesma origem em vez de `api.*`/`ws.*`**: Caddy roteia `/api/*`, `/broadcasting/auth` e `/app/*` em qualquer host para api/reverb. Sem CORS dinâmico. `REVERB_ALLOWED_ORIGINS=*` é aceitável porque o canal público só carrega dado público e o privado exige assinatura do `/broadcasting/auth`.
+1. **Mesma origem em vez de `api.*`/`ws.*`**: Caddy roteia `/api/*`, `/broadcasting/auth` e `/app/*` em qualquer host para api/reverb. Sem CORS dinâmico. `REVERB_ALLOWED_ORIGINS=*` é aceitável porque **todo canal é privado** (usuário 2026-12-10: sem mistura e sem entrar em canal sem permissão): painel assina em `/broadcasting/auth` (matriz da sessão), vitrine em `/api/v1/vitrine/broadcasting/auth` (matriz do host).
 2. **Painel identifica o tenant pela sessão**: middleware `InitializeTenancyFromSession` lê `session('tenant_id')` (sessão no Redis central) **antes** do `auth:sanctum`.
-3. **Vitrine identifica pelo host**: middleware `InitializeTenancyByVitrineHost` usa `X-Tenant-Host` só se o IP de origem estiver em `INTERNAL_CIDRS` (rede do Swarm); senão usa `Host`. O Caddy remove `X-Tenant-Host` de fora.
+3. **Vitrine identifica pelo host**: middleware `InitializeTenancyByVitrineHost` usa `X-Tenant-Host` só com o segredo `SSR_TOKEN` no header `X-Ssr-Token` (decisão de 2026-12-10, no lugar da confiança por rede); senão usa `Host`. O Caddy remove os dois de fora, e a API só é alcançável por ele.
 4. **Anti-bot do lead**: honeypot + tempo mínimo de 3 s entre render e envio (campo `rendered_at` assinado) + rate limit. Escada de troca: (a) mais de 5% de leads marcados como spam numa semana → ligar Cloudflare Turnstile (invisível; citar a Cloudflare na política de privacidade); (b) bot identificado passando pelo Turnstile → captcha com desafio. Lead precisa de flag `is_spam` marcável no painel para medir o gatilho.
 5. **Fotos** só via `Storage::disk('media')` (gravar e gerar URL; proibido caminho de arquivo direto). MVP/dev: driver `local` em `/srv/media/{tenant_id}/vehicles/{vehicle_id}/{uuid}-{400|1200}.webp`, servido pelo Caddy em `/media/*` com cache longo. Produção com mais de um nó: driver `s3` apontando para storage S3-compatível no Brasil (MinIO ou provedor nacional) — troca só de config. Nome UUID v4 (não adivinhável).
 6. **Política de privacidade** por tenant em tabela `privacy_policies`; `tenant:create` publica a v1 a partir de `apps/api/resources/legal/privacidade.md`.
@@ -332,7 +332,7 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 ### Tarefa 13: Tempo real (critérios 6, 7)
 
 **Arquivos:**
-- Criar: `app/Events/VehicleUpdated.php` (público `tenant.{id}.estoque`, payload `{id, slug, status, price_cents}`), `app/Events/LeadCreated.php` (privado `tenant.{id}.crm`, payload `{id, vehicle_id, name, created_at}`); `routes/channels.php`; `projects/api-client/src/realtime.ts`
+- Criar: `app/Events/VehicleUpdated.php` (privado `tenant.{id}.estoque`, payload `{id, slug, status, price_cents}`), `app/Events/LeadCreated.php` (privado `tenant.{id}.crm`, payload `{id, vehicle_id, name, created_at}`); `routes/channels.php`; `projects/api-client/src/realtime.ts`
 - Criar também: `LeadController` (painel) e `projects/painel/src/app/leads/leads.page.ts`
 - Teste: `tests/Feature/Realtime/BroadcastTest.php`, `tests/Feature/LeadPanelTest.php`, `e2e/realtime.spec.ts`
 
@@ -341,7 +341,7 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 - Produz: `GET /api/v1/leads?location_id=&page=` (painel, mais recentes primeiro; ID de outro tenant → 404). `Realtime.vehicleUpdates(tenantId): Observable<VehicleUpdate>` e `Realtime.leads(tenantId): Observable<LeadCreatedMsg>` — só instanciam Echo quando `isPlatformBrowser`. Eventos `ShouldBroadcast` + `ShouldDispatchAfterCommit`, fila com `QueueTenancyBootstrapper`.
 
 - [ ] **Passo 1:** `php artisan install:broadcasting --reverb`; conferir `laravel.com/docs/13.x/reverb` e `/broadcasting`.
-- [ ] **Passo 2: testes vermelhos:** mudar status/preço dispara `VehicleUpdated` no canal do tenant certo (`Event::fake`); mudar só a descrição não dispara; usuário do A em `POST /broadcasting/auth` para `private-tenant.b.crm` → 403, para `tenant.a.crm` → 200; lead do A dispara `LeadCreated` só em `tenant.a.crm`.
+- [ ] **Passo 2: testes vermelhos:** mudar status/preço dispara `VehicleUpdated` no canal do tenant certo (`Event::fake`); mudar só a descrição não dispara; usuário do A em `POST /broadcasting/auth` para `private-tenant.b.crm` → 403, para `tenant.a.crm` → 200 (comparar a matriz, nunca o id do usuário: repete entre schemas); no host do A, `POST /api/v1/vitrine/broadcasting/auth` para `private-tenant.a.estoque` → 200, para `tenant.b.estoque` ou qualquer `crm` → 403; lead do A dispara `LeadCreated` só em `tenant.a.crm`.
 - [ ] **Passo 3:** FAIL → implementar → PASS.
 - [ ] **Passo 4: E2E** `realtime.spec.ts` (com Reverb + worker do compose): abre a vitrine do veículo, muda o preço no painel em outra aba, novo preço visível em ≤ 2000 ms; lead enviado aparece na lista do painel em ≤ 2000 ms. **Passo 5:** commit `feat: tempo real de estoque e leads via Reverb`.
 
@@ -352,7 +352,7 @@ A FIPE fica numa **única tabela** do banco central, com o preço da tabela de r
 - Teste: specs Vitest + `e2e/vitrine.spec.ts`
 
 **Interfaces:**
-- Consome: API da vitrine (Tarefa 12) via `api-client`; no servidor chama `API_INTERNAL_URL` (= `http://caddy:8081`) com `X-Tenant-Host` = host original; no navegador chama `/api/v1/vitrine/*` na mesma origem.
+- Consome: API da vitrine (Tarefa 12) via `api-client`; no servidor chama `API_INTERNAL_URL` (= `http://caddy:8081`) com `X-Tenant-Host` = host original e `X-Ssr-Token` (lido de secret só no servidor, nunca no bundle do navegador); no navegador chama `/api/v1/vitrine/*` na mesma origem.
 - Produz: rotas `/`, `/carros/:slug`, `/privacidade`. `buildVehicleJsonLd(v: VehicleDto, canonical: string): object` (`@type: Vehicle`, `name`, `brand`, `model`, `vehicleModelDate`, `mileageFromOdometer`, `offers.price` em reais, `priceCurrency: BRL`).
 
 - [ ] **Passo 1: testes vermelhos:**
