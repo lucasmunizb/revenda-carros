@@ -73,6 +73,14 @@
     },
     "config": {
         "optimize-autoloader": true,
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": "Falso positivo: corrigido na 13.27.0 (GHSA-5wcm-3v2w-8362); o feed publica a faixa com | no lugar de , (conferido 2026-12-10). Remover quando o feed corrigir.",
+                    "PKSA-8qx3-n5y5-vvnd": "Falso positivo: corrigido na 12.1.1 (GHSA-78fx-h6xr-vch4); mesmo erro de faixa no feed (conferido 2026-12-10). Remover quando o feed corrigir."
+                }
+            }
+        },
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {

@@ -146,7 +146,7 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - URL do painel admin da plataforma (e `www`): reservar como o host do painel
 - dívida do revisor: corrida no AddDomain (unique vira QueryException); Eloquent direto no TlsAskController (ADR 0004); `primary_domain` fica no JSON `data` (plano pede coluna), e lê-lo numa matriz que nunca o teve lança exceção (models estritos)
 - k6 não rodado nas rotas novas (o script só cobre /health)
-- `composer audit` (2026-12-10): 2 falsos positivos em laravel/framework 13.46.0 (faixas do feed com `|` no lugar de `,`; conferido nos GHSA); `make ci` para ali até o feed se corrigir
+- `composer audit` (2026-12-10): 2 falsos positivos em laravel/framework 13.46.0 (faixas do feed com `|` no lugar de `,`; conferido nos GHSA); ignorados por ID em composer.json (`config.policy`); remover quando o feed corrigir
 
 ## Próximo passo exato
 - CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
