@@ -6,14 +6,15 @@ Ainda não executado em servidor real. Hoje só há imagens de `api` e `caddy`.
 1. Docker instalado; `docker swarm init`. O usuário do SSH precisa rodar `docker` sem sudo.
 2. `docker login ghcr.io -u lucasmunizb` com um token que só tenha `read:packages`.
 3. Criar os secrets (valor pela entrada padrão, nunca em argumento): `docker secret create <nome> -`
-   para `app_key`, `db_password`, `db_migrator_password`, `mysql_root_password`.
+   para `app_key`, `db_password`, `db_migrator_password`, `mysql_root_password`, `ssr_token`
+   (`ssr_token` = texto aleatório longo, ex.: `openssl rand -hex 32`).
    Senhas do banco só com letras e números. Guardar cópia recuperável, `app_key` também em papel:
    sem ela as senhas das matrizes ficam ilegíveis.
 
 ## Cada deploy
 Esperar o CI da `main` terminar (job "publica imagens no GHCR"), então, na sua máquina:
 
-    DEPLOY_SSH=user@ip PAINEL_HOST=painel.dominio sh scripts/deploy/deploy.sh <sha>
+    DEPLOY_SSH=user@ip PAINEL_HOST=painel.dominio APP_BASE_DOMAIN=dominio sh scripts/deploy/deploy.sh <sha>
 
 `STACK=prod` para produção (padrão: `staging`). Migrations rodam antes; se alguma matriz falhar,
 o app não é trocado. Repetir só as falhas: `php artisan tenants:migrar --so-falhas` no `manutencao`.

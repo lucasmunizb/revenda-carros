@@ -135,9 +135,24 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - mudar prod-users.sh exige renomear o config `mysql_users` (configs do Swarm são imutáveis)
 - usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
 
+## Tarefa 5 (identificação do tenant) — 2026-12-10, branch feat/identificacao-tenant
+- grupos de rota `painel` (sessão + auth) e `vitrine` (host) em bootstrap/app.php; rotas em routes/tenant-api.php; `tls-ask`; `tenant:domain-add`
+- Tarefa 6: instalar Sanctum (`painel` usa o guard web por ora); login fica FORA do grupo painel, grava `tenant_id` e regenera a sessão
+- Tarefa 11/12: throttle na vitrine (o SSR concentra o IP: decidir a chave), cache host→matriz e medir com k6 (2 consultas ao central por request, sem número)
+- Tarefa 15: todo listener público novo do Caddy precisa remover `X-Tenant-Host` (e ter caso no make test-caddy)
+- Usuário (2026-12-10) pediu que a rede interna não baste para trocar a matriz. Desenho aplicado: X-Tenant-Host só com o segredo `ssr_token`; tls-ask só do próprio Caddy
+- REGRA: na rede `app` só entram o Caddy e os serviços da imagem da API. Quem alcança o FastCGI executa código na API
+- Tarefa do Reverb (a decidir): como a API publica nele sem pô-lo na rede `app`: (a) broadcast só pela fila, com `queue` + `reverb` numa rede própria, ou (b) API → Reverb passando pelo Caddy
+- Tarefa 6: testar login + 2ª requisição com SESSION_DRIVER=redis (testes usam array; CacheTenancyBootstrapper ativo)
+- Tarefas 13/14: o SSR manda `X-Ssr-Token` só do servidor; em dev, mesmo `SSR_TOKEN` na vitrine e na API
+- URL do painel admin da plataforma (e `www`): reservar como o host do painel
+- dívida do revisor: corrida no AddDomain (unique vira QueryException); Eloquent direto no TlsAskController (ADR 0004); `primary_domain` fica no JSON `data` (plano pede coluna), e lê-lo numa matriz que nunca o teve lança exceção (models estritos)
+- k6 não rodado nas rotas novas (o script só cobre /health)
+- `composer audit` (2026-12-10): 2 falsos positivos em laravel/framework 13.46.0 (faixas do feed com `|` no lugar de `,`; conferido nos GHSA); ignorados por ID em composer.json (`config.policy`); remover quando o feed corrigir
+
 ## Próximo passo exato
 - CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
-- Bootstrap encerrado. Próximo: Tarefa 5 (identificação do tenant), skill nova-feature, branch própria
+- Bootstrap encerrado, Tarefa 5 feita. Próximo: Tarefa 6 (login da equipe), skill nova-feature, branch própria
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
 - PAINEL ADMIN DA PLATAFORMA (pedido do usuário 2026-12-10; fatia própria, brainstorming antes), numa URL própria: servidor, containers, CPU, RAM, requisições da API, logs, alertas de bots e invasão, faturamento e controle dos clientes (matrizes), tamanho das databases

@@ -18,6 +18,12 @@ return [
 
     // <slug>.<base_domain> é o domínio padrão da vitrine de cada matriz.
     'base_domain' => env('APP_BASE_DOMAIN', 'localhost'),
+    // Host do painel (o mesmo do Caddy): nunca vira domínio de matriz.
+    'painel_host' => env('PAINEL_HOST', 'painel.'.env('APP_BASE_DOMAIN', 'localhost')),
+    // Segredo do SSR da vitrine: sem ele o X-Tenant-Host é ignorado. Vazio = ninguém.
+    'ssr_token' => env('SSR_TOKEN'),
+    // Redes que podem perguntar no /internal/tls-ask. Vazio = ninguém.
+    'internal_cidrs' => array_values(array_filter(array_map('trim', explode(',', (string) env('INTERNAL_CIDRS', ''))))),
 
     // Matriz que recebe as migrations primeiro (tenants:migrar). Vazio = sem canário.
     'canary' => env('TENANCY_CANARY'),

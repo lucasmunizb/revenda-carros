@@ -22,7 +22,7 @@ fails=0
 run() {
   want=$1 name=$2; shift 2
   LOG="$tmp/log"; : > "$LOG"
-  env "$@" PATH="$tmp:$PATH" LOG="$LOG" STACK=rv REGISTRY=reg GIT_SHA=abc PAINEL_HOST=p \
+  env "$@" PATH="$tmp:$PATH" LOG="$LOG" STACK=rv REGISTRY=reg GIT_SHA=abc PAINEL_HOST=p APP_BASE_DOMAIN=d \
     sh ./remote.sh > "$tmp/out" 2>&1
   got=$?
   [ "$got" -ne 0 ] && got=1
