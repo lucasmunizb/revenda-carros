@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +25,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::configureModels($this->app->isProduction());
+
+        // Roda antes do controller: o contador fica no cache central, e não no da matriz.
+        RateLimiter::for('login', function (Request $request) {
+            $email = $request->input('email');
+
+            // Por e-mail e, contra quem testa muitos e-mails, por IP. Tentativa barrada não conta em nenhum.
+            return [
+                Limit::perMinute(5)->by($request->ip().'|'.(is_string($email) ? mb_strtolower(trim($email)) : '')),
+                Limit::perMinute(20)->by($request->ip()),
+            ];
+        });
     }
 
     /**

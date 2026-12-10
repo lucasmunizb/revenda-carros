@@ -51,3 +51,9 @@ test('o seed só roda em local e testing', function (string $env) {
         app()->detectEnvironment(fn () => 'testing');
     }
 })->with(['production', 'staging']);
+
+test('todo usuário da matriz demo consegue entrar no painel', function (string $email) {
+    $this->seed();
+
+    $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'password-demo'])->assertNoContent();
+})->with(['dono@demo.local', 'manager@demo.local', 'seller@demo.local']);

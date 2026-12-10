@@ -1,5 +1,5 @@
 # Tudo roda em container; nada é instalado no host.
-.PHONY: up down migrate test-caddy teste teste-down ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e publicar test-deploy
+.PHONY: up down migrate test-caddy teste teste-down carga-login ci ci-seguranca ci-api ci-web ci-borda ci-imagens ci-e2e publicar test-deploy
 
 MYSQL      := docker compose exec -T -e MYSQL_PWD=root mysql mysql -uroot
 
@@ -70,10 +70,14 @@ teste:
 	@$(OK) "ambiente de teste de pé (dados novos a cada 'make teste')"
 	@$(INFO) "Painel   http://painel.localhost:8091"
 	@$(INFO) "Vitrine  http://loja.localhost:8091"
-	@$(INFO) "login    admin@teste.local / password"
+	@$(INFO) "login    dono@demo.local / password-demo"
 
 teste-down:
 	@$(TESTE) --profile tools down --remove-orphans
+
+## Carga do login contra o `make teste` de pé. Uma vez por minuto: o rate limit barra a repetição.
+carga-login:
+	@$(TESTE) --profile tools run --rm --no-deps k6 run /scripts/login.js
 
 ## Porteiros do CI. O ci.yml chama estes mesmos alvos.
 # shortcut: Dependabot não vê estas imagens; atualizar à mão.
