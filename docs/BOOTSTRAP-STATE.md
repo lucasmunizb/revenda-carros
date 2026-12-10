@@ -136,6 +136,7 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
 
 ## Próximo passo exato
+- CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
 - Bootstrap encerrado. Próximo: Tarefa 5 (identificação do tenant), skill nova-feature, branch própria
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
