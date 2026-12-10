@@ -89,6 +89,7 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 | conferir o job `publicar` (GHCR) na main após o merge; push real nunca testado | aba Actions do GitHub |
 | smoke em staging | `curl -fsS http://<servidor>/health -H 'Host: <PAINEL_HOST>'` |
 | carga em staging + porteiro de carga | `docker compose --profile tools run --rm -e BASE_URL=http://<PAINEL_HOST> k6`; depois job no ci.yml comparando com o baseline |
+| carga de login simultâneo (meta em docs/SCALE.md) | com 20/min por IP, k6 de um IP só não mede: usar várias origens ou limite configurável só em staging |
 | TLS | Tarefa 15 do plano docs/superpowers/plans/2026-12-07-revenda-carros.md |
 | preview por PR, dry-run de migration, deploy automático | sem comando ainda: desenhar com `/devops:devops` quando o staging existir |
 | logs estruturados, /metrics, Sentry, uptime externo, alertas, runbooks | sem comando ainda: `/devops:devops` (entrega 5) no primeiro deploy |
@@ -159,11 +160,16 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - quando o front vier: o E2E usa http://caddy e http://painel, onde o cookie `Secure` não volta; definir SESSION_SECURE_COOKIE=false só no ambiente de E2E
 - matriz suspensa não bloqueia login (ainda não existe status de matriz: entra com o painel da plataforma)
 - não rodar o `revisor` junto com outra suíte: os dois usam o banco `testing` e colidem
-- aberto: sem limite só por IP (um IP pode testar muitos e-mails); papéis (role) ainda sem Policy; k6 não cobre o login
+- limite só por IP FEITO: 20/min por IP, além de 5/min por IP+e-mail (tentativa barrada não conta em nenhum)
+- k6 do login FEITO: `make teste && make carga-login` (15 logins, p95 177 ms contra meta de 800 em 2026-12-10; dev, não é número de escala). Repetir em menos de 1 min dá 429
+- seed corrigido: manager@demo.local e seller@demo.local não tinham `user_index` e não entravam. Todo cadastro futuro de usuário precisa gravar o índice
+- armadilha: cada `make` gera APP_KEY novo; `run` no projeto de teste sem `--no-deps` recria a API e a senha MySQL da matriz deixa de valer
+- papéis (role) ainda sem Policy: pausado junto com a lógica de negócio
 
 ## Próximo passo exato
 - CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
-- Bootstrap encerrado, Tarefas 5 e 6 feitas. Próximo: Tarefa 7 (filiais e garagem), skill nova-feature, branch própria
+- LÓGICA DE NEGÓCIO PAUSADA (usuário, 2026-12-10): ele ainda vai desenhar o banco e a estrutura. NÃO iniciar a Tarefa 7 em diante (nem papéis/Policy) sem o desenho dele; o plano atual pode mudar
+- Bootstrap encerrado, Tarefas 5 e 6 feitas
 - Front do login (Passo 4 da Tarefa 6: tela, AuthService, guard, E2E) PENDENTE: front adiado, só com pedido explícito
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
