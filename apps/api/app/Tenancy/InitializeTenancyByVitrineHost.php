@@ -4,18 +4,19 @@ namespace App\Tenancy;
 
 use App\Models\Tenant;
 use App\Support\Hostname;
-use App\Support\InternalNetwork;
 use Closure;
 use Illuminate\Http\Request;
 use Stancl\Tenancy\Database\Models\Domain;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Vitrine: a matriz vem do host. X-Tenant-Host (SSR) só vale vindo da rede interna. */
+/** Vitrine: a matriz vem do host. X-Tenant-Host só vale com o segredo do SSR (IP e rede não bastam). */
 class InitializeTenancyByVitrineHost
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $forwarded = InternalNetwork::contains($request) ? $request->header('X-Tenant-Host') : null;
+        $token = (string) config('tenancy.ssr_token');
+        $fromSsr = $token !== '' && hash_equals($token, (string) $request->header('X-Ssr-Token'));
+        $forwarded = $fromSsr ? $request->header('X-Tenant-Host') : null;
         $host = Hostname::normalize($forwarded ?? $request->getHost());
         $id = Domain::where('domain', $host)->value('tenant_id');
         $tenant = $id === null ? null : Tenant::find($id);

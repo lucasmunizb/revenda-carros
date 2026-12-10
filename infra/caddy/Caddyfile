@@ -10,6 +10,7 @@ import api-{$API_TRANSPORT:fastcgi}.caddy
 	# De fora ninguém escolhe o tenant. Grafias com "_" (mesma HTTP_X_TENANT_HOST no PHP) o transporte
 	# FastCGI já descarta; o teste manda todas para pegar mudança disso.
 	request_header -X-Tenant-Host
+	request_header -X-Ssr-Token
 
 	header {
 		>Strict-Transport-Security "max-age=31536000"
@@ -60,8 +61,16 @@ import api-{$API_TRANSPORT:fastcgi}.caddy
 }
 
 :8081 {
-	@interna path /api/v1/vitrine/* /internal/*
-	handle @interna {
+	@vitrine path /api/v1/vitrine/*
+	handle @vitrine {
+		import api
+	}
+	# tls-ask: só o próprio Caddy pergunta.
+	@proprio {
+		path /internal/*
+		remote_ip 127.0.0.1 ::1
+	}
+	handle @proprio {
 		import api
 	}
 	handle {

@@ -3,7 +3,8 @@
 fail=0
 check() {
 	out=$(curl -s --path-as-is -m 5 -w ' %{http_code}' -H "Host: $1" \
-		-H 'X-Tenant-Host: forjado' -H 'X_Tenant_Host: forjado' -H 'X-Tenant_Host: forjado' -H 'X_Tenant-Host: forjado' "http://caddy$2")
+		-H 'X-Tenant-Host: forjado' -H 'X_Tenant_Host: forjado' -H 'X-Tenant_Host: forjado' -H 'X_Tenant-Host: forjado' \
+		-H 'X-Ssr-Token: forjado' "http://caddy$2")
 	case "$out" in
 		*"$4"*" $3") echo "ok   $1$2" ;;
 		*) echo "FAIL $1$2 — esperava $3 '$4', veio: $out"; fail=1 ;;
@@ -33,7 +34,7 @@ check loja.test /sanctum/csrf-cookie     404 ''
 check loja.test /broadcasting/auth       404 ''
 check loja.test /internal/tls-ask        404 ''
 
-# porta interna (SSR e tls-ask): não é publicada, mantém X-Tenant-Host
+# porta interna (SSR): não é publicada, mantém X-Tenant-Host. /internal só para o próprio Caddy (ver Makefile).
 check_internal() {
 	out=$(curl -s -m 5 -w ' %{http_code}' -H 'X-Tenant-Host: loja.test' "http://caddy:8081$1")
 	case "$out" in
@@ -42,8 +43,12 @@ check_internal() {
 	esac
 }
 check_internal /api/v1/vitrine/site 200 'tenant=[loja.test]'
-check_internal /internal/tls-ask    200 'api uri=/internal/tls-ask'
+check_internal /internal/tls-ask    404 ''
 check_internal /api/v1/vehicles     404 ''
+
+# o segredo do SSR não entra de fora
+curl -s -m 5 -H 'Host: loja.test' -H 'X-Ssr-Token: forjado' -H 'X_Ssr_Token: forjado' -H 'X-Ssr_Token: forjado' http://caddy/api/v1/vitrine/site | grep -q 'ssr=\[\]' \
+	|| { echo 'FAIL X-Ssr-Token de fora chegou na API'; fail=1; }
 
 # cabeçalhos de segurança, também sobre resposta do upstream
 for url in /estoque /api/v1/me; do

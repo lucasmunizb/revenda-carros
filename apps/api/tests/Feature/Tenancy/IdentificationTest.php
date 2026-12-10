@@ -8,7 +8,7 @@ use Tests\Support\CleansTenants;
 uses(CleansTenants::class);
 
 beforeEach(function () {
-    config(['tenancy.internal_cidrs' => ['10.0.0.0/8']]);
+    config(['tenancy.ssr_token' => 'segredo-do-ssr']);
     createTenant('lojaa');
     createTenant('lojab');
 
@@ -38,21 +38,23 @@ test('host não cadastrado é 404 problem+json', function () {
     vitrine('naoexiste.com')->assertNotFound()->assertHeader('Content-Type', 'application/problem+json');
 });
 
-test('X-Tenant-Host de fora da rede interna é ignorado', function () {
-    vitrine('lojaa.localhost', headers: ['X-Tenant-Host' => 'lojab.localhost'])->assertJsonPath('tenant', 'lojaa');
-    // X-Forwarded-For forjado não transforma ninguém em interno.
-    vitrine('lojaa.localhost', headers: ['X-Tenant-Host' => 'lojab.localhost', 'X-Forwarded-For' => '10.0.0.5'])
+test('X-Tenant-Host sem o segredo do SSR é ignorado, venha de onde vier', function (array $extra) {
+    vitrine('lojaa.localhost', '10.0.0.5', ['X-Tenant-Host' => 'lojab.localhost'] + $extra)->assertJsonPath('tenant', 'lojaa');
+})->with([
+    'sem segredo' => [[]],
+    'segredo errado' => [['X-Ssr-Token' => 'chute']],
+]);
+
+test('X-Tenant-Host com o segredo do SSR vale, com porta, maiúsculas e ponto final', function () {
+    vitrine('api.interna', headers: ['X-Tenant-Host' => 'LojaB.localhost.:8090', 'X-Ssr-Token' => 'segredo-do-ssr'])
+        ->assertOk()->assertJsonPath('tenant', 'lojab');
+});
+
+test('sem segredo configurado o cabeçalho nunca vale', function () {
+    config(['tenancy.ssr_token' => null]);
+
+    vitrine('lojaa.localhost', headers: ['X-Tenant-Host' => 'lojab.localhost', 'X-Ssr-Token' => ''])
         ->assertJsonPath('tenant', 'lojaa');
-});
-
-test('X-Tenant-Host da rede interna vale, com porta, maiúsculas e ponto final', function () {
-    vitrine('api.interna', '10.0.0.5', ['X-Tenant-Host' => 'LojaB.localhost.:8090'])->assertOk()->assertJsonPath('tenant', 'lojab');
-});
-
-test('sem lista de redes internas o cabeçalho nunca vale', function () {
-    config(['tenancy.internal_cidrs' => []]);
-
-    vitrine('lojaa.localhost', '10.0.0.5', ['X-Tenant-Host' => 'lojab.localhost'])->assertJsonPath('tenant', 'lojaa');
 });
 
 test('vitrine resolve model binding no schema da matriz', function () {

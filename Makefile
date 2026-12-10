@@ -49,7 +49,10 @@ migrate:
 CADDY_TEST := docker compose -f infra/caddy/test/compose.yml
 test-caddy:
 	@$(CADDY_TEST) build -q caddy
-	@$(CADDY_TEST) run --rm tests; s=$$?; $(CADDY_TEST) down; exit $$s
+	@$(CADDY_TEST) run --rm tests && \
+	 { $(CADDY_TEST) exec -T caddy wget -qO- http://127.0.0.1:8081/internal/tls-ask | grep -q 'api uri=/internal/tls-ask .*remote=\[127\.0\.0\.1\]' \
+	   && echo 'ok   tls-ask pelo próprio Caddy' || { echo 'FAIL tls-ask pelo próprio Caddy'; false; }; }; \
+	 s=$$?; $(CADDY_TEST) down; exit $$s
 
 ## Ambiente de teste (CI e testes manuais): projeto compose à parte, MySQL em memória, nunca o banco de dev.
 export UID := $(shell id -u)
