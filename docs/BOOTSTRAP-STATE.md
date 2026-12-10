@@ -113,6 +113,8 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 4 de 6 feitas)   Atualizado: 
 
 ## Próximo passo exato
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): adiar a entrega 6 e tudo que depende de servidor (deploy real, smoke em staging, porteiro de carga, preview, TLS, uptime externo, alertas, .claude/skills/{deploy,incidente}). Não travam o fim do bootstrap
-- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Depois: entrega 5 só no que roda local → fase 6 → fase 7
+- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Depois: fase 6 → fase 7
+- OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
+- PAINEL ADMIN DA PLATAFORMA (pedido do usuário 2026-12-10; fatia própria, brainstorming antes), numa URL própria: servidor, containers, CPU, RAM, requisições da API, logs, alertas de bots e invasão, faturamento e controle dos clientes (matrizes), tamanho das databases
 - Tarefas 5–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
