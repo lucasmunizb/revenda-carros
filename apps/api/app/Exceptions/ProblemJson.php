@@ -5,18 +5,17 @@ namespace App\Exceptions;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
-/** Erros de api/* no formato RFC 9457 (application/problem+json). */
+/** Erros no formato RFC 9457 (application/problem+json). */
 class ProblemJson
 {
-    public static function render(Throwable $e, Request $request): ?JsonResponse
+    public static function render(Throwable $e): ?JsonResponse
     {
-        if (! $request->is('api/*') || $e instanceof HttpResponseException) {
+        if ($e instanceof HttpResponseException) {
             return null;
         }
 

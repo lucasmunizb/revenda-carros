@@ -1,5 +1,6 @@
 <?php
 
-it('não serve a página de boas-vindas do framework', function () {
-    $this->get('/')->assertNotFound();
+it('responde em JSON também fora de /api (API pura, sem páginas HTML)', function () {
+    $this->get('/')->assertNotFound()
+        ->assertHeader('Content-Type', 'application/problem+json');
 });
