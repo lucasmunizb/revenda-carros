@@ -1,9 +1,9 @@
-# Conformidade — revenda-carros (2026-12-09)
+# Conformidade — revenda-carros (2026-12-09; item 18 em 2026-12-10)
 
 Avaliado só o que existe no código: API de criação de matriz. Não há vitrine, painel real, formulário, venda nem e-mail. Não é declaração de conformidade.
 
 ## Resumo
-0 ok · 3 parciais · 12 ausentes ou não verificáveis · 7 não se aplicam hoje. Maiores riscos: política gravada com campos "[preencher]"; retenção prometida sem rotina; sem governança (encarregado, incidentes, contratos).
+1 ok · 3 parciais · 11 ausentes ou não verificáveis · 7 não se aplicam hoje. Maiores riscos: política gravada com campos "[preencher]"; retenção prometida sem rotina; sem governança (encarregado, incidentes, contratos).
 
 ## Checklist
 | # | Item | Status | Evidência | Risco |
@@ -25,7 +25,7 @@ Avaliado só o que existe no código: API de criação de matriz. Não há vitri
 | 15 | Botões claros | não verificado | front adiado | médio |
 | 16 | Depoimentos | n.a. | não há | — |
 | 17 | Promessas | não verificado | sem texto de venda | baixo |
-| 18 | Licenças | ausente | inventário de dependências não rodado | médio |
+| 18 | Licenças | ok (dependências) | 133 pacotes PHP e 652 npm sem copyleft forte: `nette/*` permite BSD-3; MPL-2.0 (`lightningcss`) e CC-BY-4.0 (`caniuse-lite`) só em dev. Sem imagens ou fontes ainda | baixo |
 | 19 | Dados da empresa | ausente | CNPJ, endereço e encarregado não informados | alto |
 | 20 | Leis aplicáveis | parcial | política cita LGPD, CDC, Marco Civil e foro; faltam termos | médio |
 | 21 | E-mails | n.a. | nenhum envio | — |
@@ -65,6 +65,9 @@ Avaliado só o que existe no código: API de criação de matriz. Não há vitri
 
 ## Pendências do usuário
 Razão social, CNPJ, endereço, encarregado, e-mail de privacidade, provedor de hospedagem e país, prazo dos backups, contratos com operadores, revisão por advogado.
+
+## Adiado com o front
+Rotas `/privacidade` e `/termos` e os itens 11 a 15 entram na fatia da vitrine (Tarefas 12 e 14).
 
 ## Antes da vitrine ir ao ar
 1. **Alto:** `tenant:create` precisa coletar os dados da loja, ou a política ser republicável; hoje cada matriz grava a v1 com "[preencher]".

@@ -100,9 +100,9 @@ ci-web:
 
 ci-borda: test-caddy test-deploy
 
-## Ordem do deploy (migrations antes do app) contra um docker falso
+## Ordem do deploy (migrations antes do app) contra um docker falso, e casos do porteiro exige-teste
 test-deploy:
-	docker run --rm -v "$(CURDIR):/w:ro" -w /w redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe sh scripts/deploy/test.sh
+	docker run --rm -v "$(CURDIR):/w:ro" -w /w redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe sh -c 'sh scripts/deploy/test.sh && sh scripts/ci/test.sh'
 
 ci-imagens:
 	docker build -f infra/docker/api.Dockerfile -t revenda-ci/api .
