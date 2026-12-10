@@ -28,7 +28,7 @@ function pedido(string $method, string $uri, array $data = [], ?string $session 
     return $test->json($method, $uri, $data);
 }
 
-function entrar(string $email, string $password = 'senha-forte-123', ?string $session = null)
+function entrar(string $email, string $password = 'senha-forte-123', ?string $session = null)  // gitleaks:allow (senha de teste)
 {
     return pedido('POST', '/api/v1/auth/login', ['email' => $email, 'password' => $password], $session);
 }
@@ -121,4 +121,29 @@ test('depois do logout a sessão antiga não vale', function () {
 test('me e logout sem sessão são 401', function () {
     pedido('GET', '/api/v1/me')->assertUnauthorized();
     pedido('POST', '/api/v1/auth/logout')->assertUnauthorized();
+});
+
+function doIp(string $ip): void
+{
+    test()->withServerVariables(['REMOTE_ADDR' => $ip]);
+}
+
+test('um IP não testa muitos e-mails: a 21ª tentativa no minuto é 429', function () {
+    doIp('203.0.113.9');
+    foreach (range(1, 20) as $i) {
+        entrar("alvo{$i}@lojaa.test", 'senha-errada-123')->assertUnprocessable();
+    }
+
+    entrar('dono@lojaa.test')->assertTooManyRequests()->assertHeader('Retry-After');
+
+    doIp('198.51.100.7');
+    entrar('dono@lojaa.test')->assertNoContent();
+});
+
+test('insistir num e-mail já bloqueado não gasta o limite do IP da equipe', function () {
+    foreach (range(1, 25) as $_) {
+        entrar('dono@lojaa.test', 'senha-errada-123');
+    }
+
+    entrar('dono@lojab.test')->assertNoContent();
 });

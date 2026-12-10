@@ -1,0 +1,2 @@
+# Falso positivo: senha de teste no LoginTest (commit já feito; a linha atual leva gitleaks:allow).
+f0fe7698e3540886bc4351ddb9add9e1d92f1df6:apps/api/tests/Feature/Auth/LoginTest.php:generic-api-key:31
