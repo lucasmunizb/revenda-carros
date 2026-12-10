@@ -75,7 +75,6 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 4 de 6 feitas)   Atualizado: 
 - PROXY REVERSO ainda NÃO existe (nem em dev): cada serviço expõe porta própria (4200, 4300, 8000). Fase 5 entrega o Caddy base no compose e no stack.yml: mesma origem (`/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine ou painel por host), remove `X-Tenant-Host` vindo de fora, healthcheck. TLS on-demand por domínio de matriz + `tls-ask` continuam na Tarefa 15 (precisam do tenant)
 
 ## Pendências do usuário
-- apagar apps/api/CLAUDE.md e apps/api/AGENTS.md (skeleton do Laravel Boost; mandam instalar PHP no host). O agente foi bloqueado pelo modo de permissão ao tentar
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
 
 ## Verificado na doc
@@ -113,6 +112,7 @@ Fase concluída: 4   Em andamento: 5 (entregas 1 a 4 de 6 feitas)   Atualizado: 
 - usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
 
 ## Próximo passo exato
-- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Depois entrega 5 (observabilidade) → entrega 6 (servidor) → .claude/skills/{deploy,incidente}
+- SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): adiar a entrega 6 e tudo que depende de servidor (deploy real, smoke em staging, porteiro de carga, preview, TLS, uptime externo, alertas, .claude/skills/{deploy,incidente}). Não travam o fim do bootstrap
+- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Depois: entrega 5 só no que roda local → fase 6 → fase 7
 - Tarefas 5–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)
