@@ -52,7 +52,7 @@ Tudo abaixo é **meta e estimativa**. Vira número real no degrau 2 (k6 contra s
 ## Riscos de escala próprios desta arquitetura
 - **Um usuário MySQL por matriz = sem pool compartilhado.** Com PHP-FPM (conexão por requisição) isso funciona. **Não usar Laravel Octane** sem medir antes: ele mantém conexões vivas por worker × tenant. `max_connections` dimensionado para workers × 1.
 - **Migrations em N schemas:** com 100 schemas, o deploy roda 100 migrations. A estimativa é de minutos. Precisam ser compatíveis com a versão anterior (expand/contract), porque durante o deploy convivem schemas migrados e não migrados.
-- **Cache por matriz:** toda chave começa com o tenant (`t:{id}:vitrine:lista:{hash-filtros}`), com invalidação por evento (`VehicleSaved` → limpa as chaves da matriz). Status e preço não ficam em cache longo: o tempo real depende deles.
+- **Cache por matriz:** toda chave começa com o tenant (`t:{id}:vitrine:lista:{hash-filtros}`), com invalidação por evento (`VehicleUpdated` → limpa as chaves da matriz). Status e preço não ficam em cache longo: o tempo real depende deles.
 - **Fotos:** a maior parte do tráfego. Imagens reprocessadas em tamanhos fixos (WebP), servidas pelo Caddy com cache longo. CDN fica para quando o tráfego de imagens pesar.
 - **Busca:** índice MySQL composto nos filtros da vitrine (status, marca, modelo, preço, ano), só depois do `EXPLAIN`. Busca textual (Meilisearch etc.) só se o MySQL não atender à meta, o que não é esperado com 150 veículos por matriz.
 

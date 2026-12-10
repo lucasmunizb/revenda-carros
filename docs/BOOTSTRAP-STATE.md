@@ -1,5 +1,5 @@
 # Estado do bootstrap
-Fase concluída: 6 (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Próxima: 7   Atualizado: 2026-12-10
+Fase concluída: 7 — BOOTSTRAP CONCLUÍDO (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Atualizado: 2026-12-10
 
 ## Decisões tomadas (não reperguntar)
 - produto: SaaS para revendas de carros — vitrine pública, estoque, painel da loja/CRM
@@ -51,7 +51,7 @@ Fase concluída: 6 (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Próx
 ## Notas da Fase 3
 - API: `docker compose run --rm api composer test|lint|analyse` (Pest 5.4/PHPUnit 13, Pint, Larastan nível 6). Testes usam MySQL real, banco `testing` (infra/mysql/init.sql)
 - imagem dev/CI: infra/docker/php-dev.Dockerfile (php:8.4-cli + pdo_mysql, pcntl, redis 6.3.0). Prod = Fase 5
-- apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4
+- apps/api/CLAUDE.md e AGENTS.md vieram do skeleton (Laravel Boost) — mesclar/limpar na Fase 4 (feito: não existem mais)
 - rota /up do skeleton substituída por /health (fora do grupo web)
 - SECRETS (decisão do usuário 2026-12-08): local = .env; produção = Docker secrets. API lê `X_FILE` → `X` no boot (app/Support/DockerSecrets.php, antes do .env). Fase 5: stack.yml declara secrets + `X_FILE`; `config:cache` só no start do container, nunca no build da imagem; nenhum segredo em `environment:`
 - MAKEFILE (pedido do usuário, "por enquanto só isso"): `make up` (sobe tudo + migrate), `make down`, `make migrate` (central em database/migrations + tenant padrão `tenant_padrao` em database/migrations/tenant via DB_DATABASE). Na Tarefa 4 trocar o tenant padrão por tenant:create/tenants:migrate do stancl
@@ -64,7 +64,7 @@ Fase concluída: 6 (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Próx
 - rules: tdd, api, dados-pessoais, migrations, infra, ia-limites. SEM frontend.md (front adiado)
 - skills: nova-feature, revisar-pr, migration. deploy e incidente = Fase 5 (dependem do ambiente). nova-tela não (front adiado). Sem evals do skill-creator (procedimentos curtos)
 - agents: revisor, seguranca. "pesquisa" não criado: o Explore nativo cobre
-- CLAUDE.md raiz (53 linhas)
+- CLAUDE.md raiz (56 linhas)
 
 ## Padrão de código (entre Fase 4 e 5, pedido do usuário 2026-12-08)
 - ADR 0004 (Proposed → Accepted quando o CI da Fase 5 rodar a suíte Arch e CreateTenant existir): Actions + Eloquent direto, Strategy só p/ fornecedor, Model::shouldBeStrict fora de prod (prod loga N+1), Larastan 8
@@ -73,6 +73,30 @@ Fase concluída: 6 (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Próx
 
 ## Para a Fase 5 (devops)
 - PROXY REVERSO ainda NÃO existe (nem em dev): cada serviço expõe porta própria (4200, 4300, 8000). Fase 5 entrega o Caddy base no compose e no stack.yml: mesma origem (`/api/*`, `/broadcasting/auth`, `/app/*` → api/reverb; resto → vitrine ou painel por host), remove `X-Tenant-Host` vindo de fora, healthcheck. TLS on-demand por domínio de matriz + `tls-ask` continuam na Tarefa 15 (precisam do tenant)
+
+## Fase 7 (verificação, 2026-12-10)
+- `make ci` verde em cópia limpa (E2E 12/12); `make up` + `/health` ok; k6 local: 300 req, 0% erro, p95 17 ms (só `/health`, 10 VUs; não é número de escala); guard de push forçado bloqueou ao vivo; `revisor` rodado, porteiro exige-teste endurecido (casos em scripts/ci/test.sh)
+- NÃO conferido: hook PreCompact ao vivo (`/compact`); se o job `exige-teste` é check obrigatório no ruleset; CI desta branch no GitHub
+- Fora do checklist: telas 375/768/1280 (front adiado); rotas `/privacidade` e `/termos` não existem (fatia da vitrine); 4 itens "alta (antes de prod)" abertos em docs/SECURITY.md (TLS, backup, MFA, alertas)
+
+## Maturidade DevOps (escala da skill devops): NÍVEL 1 em 2026-12-10
+Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging no ar (exigência do nível 2).
+
+## Pendências que esperam o servidor
+| Pendência | Como retomar |
+|---|---|
+| preparar o servidor e fazer o 1º deploy | docs/runbooks/deploy.md; `DEPLOY_SSH=user@ip PAINEL_HOST=painel.dominio sh scripts/deploy/deploy.sh <sha>` |
+| conferir o job `publicar` (GHCR) na main após o merge; push real nunca testado | aba Actions do GitHub |
+| smoke em staging | `curl -fsS http://<servidor>/health -H 'Host: <PAINEL_HOST>'` |
+| carga em staging + porteiro de carga | `docker compose --profile tools run --rm -e BASE_URL=http://<PAINEL_HOST> k6`; depois job no ci.yml comparando com o baseline |
+| TLS | Tarefa 15 do plano docs/superpowers/plans/2026-12-07-revenda-carros.md |
+| preview por PR, dry-run de migration, deploy automático | sem comando ainda: desenhar com `/devops:devops` quando o staging existir |
+| logs estruturados, /metrics, Sentry, uptime externo, alertas, runbooks | sem comando ainda: `/devops:devops` (entrega 5) no primeiro deploy |
+| backup com restore testado | sem comando ainda: `/devops:devops` com o servidor, antes de prod |
+| skills deploy e incidente | `/skill-creator:skill-creator` depois do 1º deploy real |
+| deploy por outra pessoa | `lucasmunizb` está fixo em scripts/deploy/deploy.sh e no runbook: parametrizar |
+| apps/api e apps/web com README padrão do framework (o do web manda `ng serve` no host); SCALE.md descreve CI aspiracional; defaults de upstream do Caddy (painel:80, vitrine:4000) sem override no stack.yml | baixo; os upstreams fecham com as imagens de vitrine/painel |
+| healthcheck de api/vitrine/painel no compose de dev | ainda sem; `make up` não espera por eles |
 
 ## Pendências do usuário
 - API de consulta por placa/chassi: usuário vai validar custo (SERPRO vs intermediário) — não bloqueia a fatia 1
@@ -112,9 +136,8 @@ Fase concluída: 6 (fase 5: entregas 1 a 4; 5 e 6 adiadas para o deploy)   Próx
 - usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
 
 ## Próximo passo exato
-- SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): adiar a entrega 6 e tudo que depende de servidor (deploy real, smoke em staging, porteiro de carga, preview, TLS, uptime externo, alertas, .claude/skills/{deploy,incidente}). Não travam o fim do bootstrap
-- CI da main verde em 2026-12-09 (run 48220009924). Após o merge: conferir o job `publicar` na main. Fase 6 feita 2026-12-10 (docs/SECURITY.md, CONFORMIDADE.md item 18, SCALE.md já em degrau 2 local). Próximo: fase 7. Hook de RED bloqueando já testado ao vivo; falta /compact
+- Bootstrap encerrado. Próximo: Tarefa 5 (identificação do tenant), skill nova-feature, branch própria
+- SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
 - PAINEL ADMIN DA PLATAFORMA (pedido do usuário 2026-12-10; fatia própria, brainstorming antes), numa URL própria: servidor, containers, CPU, RAM, requisições da API, logs, alertas de bots e invasão, faturamento e controle dos clientes (matrizes), tamanho das databases
-- Tarefas 5–16 só depois das fases 5–7 do bootstrap
 - Usuário trará depois os dados do MVP do CRM (fatia própria, brainstorming novo)

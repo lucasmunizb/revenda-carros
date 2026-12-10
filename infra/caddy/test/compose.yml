@@ -1,3 +1,4 @@
+# Conferir contra a doc: formato do compose de teste da borda (sem data de conferência).
 # Teste da borda: make test-caddy. Upstreams falsos que devolvem o que receberam.
 name: caddy-test
 services:
