@@ -14,17 +14,15 @@ DockerSecrets::load();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        // Fora do grupo web: sem sessão/CSRF. Usado pelo HEALTHCHECK e pelo uptime externo.
+        // Sem grupo de middleware: sem sessão/CSRF. Usado pelo HEALTHCHECK e pelo uptime externo.
         then: fn () => Route::get('/health', HealthController::class),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
-        $exceptions->render(fn (Throwable $e, Request $request) => ProblemJson::render($e, $request));
+        // API pura: erro nunca vira página HTML.
+        $exceptions->shouldRenderJsonWhen(fn () => true);
+        $exceptions->render(fn (Throwable $e, Request $request) => ProblemJson::render($e));
     })->create();
