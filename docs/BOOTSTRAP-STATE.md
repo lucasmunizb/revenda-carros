@@ -120,7 +120,7 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - CI deve rodar `make test-caddy` e Trivy nas duas imagens (api, caddy)
 
 - ENTREGA 3 (CI) FEITA 2026-12-08: .github/workflows/ci.yml (gitleaks, semgrep p/default, API, web, borda, Trivy api+caddy, E2E) + dependabot.yml (cooldown 7d). Passos rodados localmente e actionlint ok; AINDA NÃO rodou no GitHub; jobs api, web, borda e e2e passaram em simulação local (cópia limpa, UID 1001, MySQL novo)
-- `make ci` / `make ci-*` (o ci.yml chama os mesmos alvos) e `make teste` (:8091, admin@teste.local/password); overlay compose.teste.yml, MySQL em tmpfs
+- `make ci` / `make ci-*` (o ci.yml chama os mesmos alvos) e `make teste` (:8091, dono@demo.local/password-demo); overlay compose.teste.yml, MySQL em tmpfs
 - porteiro `exige-teste` (scripts/ci/exige-teste.sh, heurística por arquivo); imagens do compose de dev e php-dev pinadas por digest
 - dependabot: conferir se detecta api.Dockerfile e stack.yml (doc não diz)
 - fora do CI até a entrega de CD (sem servidor): push GHCR, preview, deploy staging + smoke, porteiro de carga, dry-run de migration (sem migration de tenant ainda), qualidade/Sonar
@@ -150,9 +150,21 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - k6 não rodado nas rotas novas (o script só cobre /health)
 - `composer audit` (2026-12-10): 2 falsos positivos em laravel/framework 13.46.0 (faixas do feed com `|` no lugar de `,`; conferido nos GHSA); ignorados por ID em composer.json (`config.policy`); remover quando o feed corrigir
 
+## Tarefa 6 (login da equipe, só API) — 2026-12-10, branch feat/login-equipe
+- POST /api/v1/auth/login (grupo web + throttle:login 5/min por IP+e-mail), logout e GET /api/v1/me (grupo painel), GET /sanctum/csrf-cookie
+- Sanctum instalado só pelo csrf-cookie: guard `web`, sem statefulApi/auth:sanctum, sem config publicada e sem personal_access_tokens (mesma origem)
+- cookie de sessão agora é `Secure` por padrão (config/session.php). Em http só funciona em localhost/*.localhost no Chrome/Firefox; o curl não guarda o cookie
+- fluxo real conferido no `make teste` (Redis + Caddy): 419 sem CSRF, login 204, me 200, logout, me 401
+- throttle por IP+e-mail depende do IP real: prod ok (FastCGI + `mode: host`); com Cloudflare/balanceador na frente, configurar `trusted_proxies` no Caddy; no dev e no `make teste` (transporte http) todos dividem o IP do Caddy
+- quando o front vier: o E2E usa http://caddy e http://painel, onde o cookie `Secure` não volta; definir SESSION_SECURE_COOKIE=false só no ambiente de E2E
+- matriz suspensa não bloqueia login (ainda não existe status de matriz: entra com o painel da plataforma)
+- não rodar o `revisor` junto com outra suíte: os dois usam o banco `testing` e colidem
+- aberto: sem limite só por IP (um IP pode testar muitos e-mails); papéis (role) ainda sem Policy; k6 não cobre o login
+
 ## Próximo passo exato
 - CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
-- Bootstrap encerrado, Tarefa 5 feita. Próximo: Tarefa 6 (login da equipe), skill nova-feature, branch própria
+- Bootstrap encerrado, Tarefas 5 e 6 feitas. Próximo: Tarefa 7 (filiais e garagem), skill nova-feature, branch própria
+- Front do login (Passo 4 da Tarefa 6: tela, AuthService, guard, E2E) PENDENTE: front adiado, só com pedido explícito
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
 - PAINEL ADMIN DA PLATAFORMA (pedido do usuário 2026-12-10; fatia própria, brainstorming antes), numa URL própria: servidor, containers, CPU, RAM, requisições da API, logs, alertas de bots e invasão, faturamento e controle dos clientes (matrizes), tamanho das databases

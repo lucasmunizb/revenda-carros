@@ -70,7 +70,7 @@ teste:
 	@$(OK) "ambiente de teste de pé (dados novos a cada 'make teste')"
 	@$(INFO) "Painel   http://painel.localhost:8091"
 	@$(INFO) "Vitrine  http://loja.localhost:8091"
-	@$(INFO) "login    admin@teste.local / password"
+	@$(INFO) "login    dono@demo.local / password-demo"
 
 teste-down:
 	@$(TESTE) --profile tools down --remove-orphans
