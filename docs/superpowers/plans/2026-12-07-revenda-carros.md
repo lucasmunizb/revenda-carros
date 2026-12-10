@@ -209,8 +209,8 @@ Os casos de schema, rollback e duplicidade exercitam a Action direto (`app(Creat
 **Interfaces:**
 - Produz: grupos de rota `painel` (`web` + `InitializeTenancyFromSession` + `auth:sanctum`) em `/api/v1/*` e `vitrine` (`InitializeTenancyByVitrineHost`) em `/api/v1/vitrine/*`. (borda já pronta: SSR e Caddy chegam pela porta interna `:8081`, único caminho que mantém `X-Tenant-Host`) `GET /internal/tls-ask?domain=` → 200 se o domínio está em `domains`, senão 404 (só da rede interna). `php artisan tenant:domain-add {tenant} {domain} {--primary}` (marca `tenants.primary_domain`).
 
-- [ ] **Passo 1: testes vermelhos:** host `naoexiste.com` em `/api/v1/vitrine/site` → 404 problem+json; host `a.<base>` → 200 com `tenant` = `a`; `X-Tenant-Host: b.<base>` vindo de IP externo é ignorado (responde pelo `Host`); vindo de `INTERNAL_CIDRS` é usado; `/api/v1/vehicles` sem sessão → 401; sessão com `tenant_id` de tenant apagado → 401 e sessão invalidada; `tls-ask` com domínio cadastrado → 200, não cadastrado → 404, de IP externo → 403; `tenant:domain-add` recusa domínio já usado por outra revenda.
-- [ ] **Passo 2:** FAIL → implementar (middlewares com `tenancy()->initialize()`; `IpUtils::checkIp` para o CIDR) → PASS.
+- [x] **Passo 1: testes vermelhos:** host `naoexiste.com` em `/api/v1/vitrine/site` → 404 problem+json; host `a.<base>` → 200 com `tenant` = `a`; `X-Tenant-Host: b.<base>` vindo de IP externo é ignorado (responde pelo `Host`); vindo de `INTERNAL_CIDRS` é usado; `/api/v1/vehicles` sem sessão → 401; sessão com `tenant_id` de tenant apagado → 401 e sessão invalidada; `tls-ask` com domínio cadastrado → 200, não cadastrado → 404, de IP externo → 403; `tenant:domain-add` recusa domínio já usado por outra revenda.
+- [x] **Passo 2:** FAIL → implementar (middlewares com `tenancy()->initialize()`; `IpUtils::checkIp` para o CIDR) → PASS.
 - [ ] **Passo 3:** commit `feat(api): identificação do tenant por sessão e por host, tls-ask`.
 
 ### Tarefa 6: Login da equipe (critério 2)

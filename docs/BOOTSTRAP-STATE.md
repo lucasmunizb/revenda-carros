@@ -135,9 +135,22 @@ Docker + CI com porteiros, healthcheck e rolling no stack.yml, mas sem staging n
 - mudar prod-users.sh exige renomear o config `mysql_users` (configs do Swarm são imutáveis)
 - usuário: fechar os PRs abertos do Dependabot (mysql 26.7, php 8.6, typescript 7, playwright, node 26, @types/node 26)
 
+## Tarefa 5 (identificação do tenant) — 2026-12-10, branch feat/identificacao-tenant
+- grupos de rota `painel` (sessão + auth) e `vitrine` (host) em bootstrap/app.php; rotas em routes/tenant-api.php; `tls-ask`; `tenant:domain-add`
+- Tarefa 6: instalar Sanctum (`painel` usa o guard web por ora); login fica FORA do grupo painel, grava `tenant_id` e regenera a sessão
+- Tarefa 11/12: throttle na vitrine (o SSR concentra o IP: decidir a chave), cache host→matriz e medir com k6 (2 consultas ao central por request, sem número)
+- Tarefa 15: todo listener público novo do Caddy precisa remover `X-Tenant-Host` (e ter caso no make test-caddy)
+- PROPOSTO, aguarda OK do usuário: confiar em toda a rede `web` para X-Tenant-Host e tls-ask. Hoje só expõe dado público; com o POST de lead (Tarefa 12), um container dessa rede poderá gravar lead em qualquer matriz
+- Tarefa 6: testar login + 2ª requisição com SESSION_DRIVER=redis (testes usam array; CacheTenancyBootstrapper ativo)
+- Tarefas 13/14: em dev o Caddy fala HTTP com a API, então o REMOTE_ADDR é o do container: fixar sub-rede no docker-compose.yml e pôr no INTERNAL_CIDRS de dev, senão o SSR leva 404
+- URL do painel admin da plataforma (e `www`): reservar como o host do painel
+- dívida do revisor: corrida no AddDomain (unique vira QueryException); Eloquent direto no TlsAskController (ADR 0004); `primary_domain` fica no JSON `data` (plano pede coluna), e lê-lo numa matriz que nunca o teve lança exceção (models estritos)
+- k6 não rodado nas rotas novas (o script só cobre /health)
+- `composer audit` (2026-12-10): 2 falsos positivos em laravel/framework 13.46.0 (faixas do feed com `|` no lugar de `,`; conferido nos GHSA); `make ci` para ali até o feed se corrigir
+
 ## Próximo passo exato
 - CI DESLIGADO até iniciar a produção (usuário, 2026-12-10): jobs só rodam com a variável do repositório CI_ATIVO=true. Até lá o porteiro é `make ci` local antes de cada merge. Sem CI não há imagem no GHCR (deploy depende disso)
-- Bootstrap encerrado. Próximo: Tarefa 5 (identificação do tenant), skill nova-feature, branch própria
+- Bootstrap encerrado, Tarefa 5 feita. Próximo: Tarefa 6 (login da equipe), skill nova-feature, branch própria
 - SEM SERVIDOR até o teste real do projeto (usuário, 2026-12-10): nada que dependa de servidor trava as tarefas
 - OBSERVABILIDADE (entrega 5, inclusive logs estruturados) adiada para o deploy (usuário, 2026-12-10)
 - PAINEL ADMIN DA PLATAFORMA (pedido do usuário 2026-12-10; fatia própria, brainstorming antes), numa URL própria: servidor, containers, CPU, RAM, requisições da API, logs, alertas de bots e invasão, faturamento e controle dos clientes (matrizes), tamanho das databases

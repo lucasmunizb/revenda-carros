@@ -1,10 +1,10 @@
 #!/bin/sh
 # Roda NO SERVIDOR (manager do Swarm), chamado pelo deploy.sh. Ordem: migrations, depois o app.
-# Env: STACK REGISTRY GIT_SHA PAINEL_HOST
+# Env: STACK REGISTRY GIT_SHA PAINEL_HOST APP_BASE_DOMAIN
 set -eu
 cd "$(dirname "$0")/../.."
-: "${STACK:?}" "${REGISTRY:?}" "${GIT_SHA:?}" "${PAINEL_HOST:?}"
-export REGISTRY GIT_SHA PAINEL_HOST
+: "${STACK:?}" "${REGISTRY:?}" "${GIT_SHA:?}" "${PAINEL_HOST:?}" "${APP_BASE_DOMAIN:?}"
+export REGISTRY GIT_SHA PAINEL_HOST APP_BASE_DOMAIN
 svc="${STACK}_manutencao"
 
 # Sem imagem (CI vermelho ou ainda rodando) o Swarm fica re-tentando; o CI só publica com tudo verde.

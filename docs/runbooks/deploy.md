@@ -13,7 +13,7 @@ Ainda não executado em servidor real. Hoje só há imagens de `api` e `caddy`.
 ## Cada deploy
 Esperar o CI da `main` terminar (job "publica imagens no GHCR"), então, na sua máquina:
 
-    DEPLOY_SSH=user@ip PAINEL_HOST=painel.dominio sh scripts/deploy/deploy.sh <sha>
+    DEPLOY_SSH=user@ip PAINEL_HOST=painel.dominio APP_BASE_DOMAIN=dominio sh scripts/deploy/deploy.sh <sha>
 
 `STACK=prod` para produção (padrão: `staging`). Migrations rodam antes; se alguma matriz falhar,
 o app não é trocado. Repetir só as falhas: `php artisan tenants:migrar --so-falhas` no `manutencao`.

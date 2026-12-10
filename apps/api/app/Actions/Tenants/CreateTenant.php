@@ -7,6 +7,7 @@ use App\Models\Tenant\Location;
 use App\Models\Tenant\PrivacyPolicy;
 use App\Models\Tenant\User;
 use App\Models\UserIndex;
+use App\Support\Hostname;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -60,6 +61,9 @@ final class CreateTenant
     {
         if (! preg_match('/^[a-z0-9]{3,30}$/D', $slug)) {
             throw new InvalidArgumentException('slug inválido: use de 3 a 30 letras minúsculas ou números.');
+        }
+        if ($slug.'.'.config('tenancy.base_domain') === Hostname::normalize(config('tenancy.painel_host'))) {
+            throw new InvalidArgumentException("'{$slug}' é um endereço da plataforma.");
         }
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new InvalidArgumentException('e-mail do admin inválido.');
